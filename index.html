@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BFS TOOLS · Mais FPS, menos travadas</title>
+<meta name="description" content="BFS TOOLS deixa seu PC mais leve e pronto para jogar: FPS Boost, saúde do PC, limpeza, drivers e overclock. Compatível com anticheat.">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+  header.top { position: sticky; top: 0; z-index: 10; background: rgba(5, 8, 23, .85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 66px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 19px; font-weight: 700; color: var(--fg); }
+  .brand img { width: 30px; height: 30px; }
+  .brand b { color: var(--cyan); font-style: italic; }
+  nav a { color: var(--muted); margin-left: 22px; font-size: 15px; }
+  nav a:hover { color: var(--fg); text-decoration: none; }
+  .hero { padding: 80px 0 40px; text-align: center; position: relative; }
+  .hero::before { content: ""; position: absolute; inset: -80px 0 auto; height: 480px; z-index: -1;
+    background: radial-gradient(600px 260px at 50% 30%, rgba(8, 187, 245, .18), transparent 70%), radial-gradient(500px 240px at 70% 50%, rgba(122, 53, 242, .16), transparent 70%); }
+  .hero p.lead { font-size: 19px; color: var(--muted); max-width: 680px; margin: 18px auto 30px; }
+  .hero .shot { margin: 46px auto 0; max-width: 980px; border-radius: 16px; border: 1px solid var(--line2); box-shadow: 0 30px 80px rgba(8, 187, 245, .12); overflow: hidden; }
+  section { padding: 70px 0; }
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 34px; }
+  .feature .ic { font-size: 26px; margin-bottom: 8px; }
+  .feature p { color: var(--muted); margin: 6px 0 0; font-size: 15px; }
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 34px; align-items: stretch; }
+  .plan { display: flex; flex-direction: column; position: relative; }
+  .plan.best { border-color: var(--cyan); box-shadow: 0 0 0 1px var(--cyan), 0 20px 60px rgba(8, 187, 245, .15); }
+  .plan .tag { position: absolute; top: -12px; right: 18px; background: var(--grad); color: #050817; font-weight: 800; font-size: 12px; padding: 4px 11px; border-radius: 99px; }
+  .plan .price { font-family: var(--display); font-size: 40px; font-weight: 700; margin-top: 12px; }
+  .plan .price small { font-size: 15px; color: var(--muted); font-weight: 400; }
+  .plan .old { color: var(--faint); text-decoration: line-through; font-size: 15px; min-height: 22px; }
+  .plan .per { color: var(--muted); font-size: 14px; min-height: 21px; }
+  .plan ul { padding: 0; list-style: none; margin: 18px 0 22px; color: var(--muted); font-size: 15px; }
+  .plan li { padding: 5px 0 5px 24px; position: relative; }
+  .plan li::before { content: "✓"; position: absolute; left: 0; color: var(--cyan); font-weight: 700; }
+  .plan .btn { margin-top: auto; width: 100%; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 30px; }
+  .steps .n { width: 34px; height: 34px; border-radius: 50%; background: var(--grad); color: #050817; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+  .faq details { border-bottom: 1px solid var(--line); padding: 16px 0; }
+  .faq summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+  .faq p { color: var(--muted); margin: 10px 0 0; }
+  footer { border-top: 1px solid var(--line); padding: 30px 0 46px; color: var(--faint); font-size: 14px; }
+  .center { text-align: center; }
+  .pixbox { display: grid; grid-template-columns: 210px 1fr; gap: 18px; align-items: start; margin-top: 16px; }
+  .copyrow { display: flex; gap: 8px; margin-top: 8px; }
+  .copyrow input { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+  @media (max-width: 860px) {
+    .features, .plans, .steps { grid-template-columns: 1fr; }
+    nav a.hide-m { display: none; }
+    .pixbox { grid-template-columns: 1fr; }
+    .pixbox .qr { max-width: 240px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="logo.svg" alt=""><span><b>BFS</b> TOOLS</span></a>
+    <nav>
+      <a class="hide-m" href="#recursos">Recursos</a>
+      <a class="hide-m" href="#como">Como funciona</a>
+      <a class="hide-m" href="#duvidas">Dúvidas</a>
+      <a class="btn small primary" href="#planos" style="margin-left:22px">Assinar</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <span class="pill info">Para Windows 10 e 11</span>
+      <h1 style="margin-top:16px">Mais FPS. Menos travadas.<br><span class="grad-text">Um clique.</span></h1>
+      <p class="lead">O BFS TOOLS deixa seu PC leve e no máximo para jogar. Ele mostra o que está custando desempenho e corrige com segurança. Ao desligar, tudo volta como estava.</p>
+      <a class="btn primary" href="#planos">Ver planos</a>
+      <a class="btn" href="#recursos" style="margin-left:8px">Conhecer o app</a>
+      
+    </div>
+  </div>
+
+  <section id="recursos">
+    <div class="wrap">
+      <div class="label">Recursos</div>
+      <h2 style="margin-top:6px">Tudo o que seu PC precisa para jogar melhor</h2>
+      <div class="features">
+        <div class="card feature"><div class="ic">⚡</div><h3>Modo Jogo (FPS Boost)</h3><p>Energia no máximo, Windows priorizando o jogo, placa de vídeo em desempenho e latência menor. Liga e desliga com um clique.</p></div>
+        <div class="card feature"><div class="ic">❤️</div><h3>Saúde do PC</h3><p>Nota de 0 a 100 com o que está tirando FPS: monitor, RAM/XMP, Resizable BAR, PCIe, Game Bar, disco e mais.</p></div>
+        <div class="card feature"><div class="ic">🛡️</div><h3>Seguro com anticheat</h3><p>Não abre, não lê e não altera o processo dos jogos. Feito para quem joga FACEIT, Gamers Club, VALORANT, LoL e CoD.</p></div>
+        <div class="card feature"><div class="ic">🧹</div><h3>Limpeza e programas ao iniciar</h3><p>Libera espaço e tira do caminho o que abre com o Windows sem você usar.</p></div>
+        <div class="card feature"><div class="ic">🎮</div><h3>Drivers e overclock</h3><p>Verifica o driver da placa de vídeo e ajuda no overclock com testes de estabilidade, benchmark e stress test.</p></div>
+        <div class="card feature"><div class="ic">↩️</div><h3>Tudo reversível</h3><p>Ponto de restauração automático e botão para desfazer cada ajuste. Você nunca fica preso a uma mudança.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="planos" style="background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+    <div class="wrap">
+      <div class="center">
+        <div class="label">Planos</div>
+        <h2 style="margin-top:6px">Escolha seu plano</h2>
+        <p class="muted">Pagamento por Pix. A licença vale para 1 PC e o prazo começa quando você ativa no app.</p>
+      </div>
+      <div class="plans" id="plans">
+        <div class="card plan"><p class="muted">Carregando planos…</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="como">
+    <div class="wrap">
+      <div class="label">Como funciona</div>
+      <h2 style="margin-top:6px">Da compra ao jogo em poucos minutos</h2>
+      <div class="steps">
+        <div class="card"><div class="n">1</div><h3>Escolha o plano</h3><p class="muted">Preencha nome, e-mail e WhatsApp.</p></div>
+        <div class="card"><div class="n">2</div><h3>Pague com Pix</h3><p class="muted">Use o QR Code ou o Pix Copia e Cola com o valor certinho.</p></div>
+        <div class="card"><div class="n">3</div><h3>Receba sua licença</h3><p class="muted">Assim que o pagamento é confirmado, a chave aparece no link do seu pedido e no seu WhatsApp.</p></div>
+        <div class="card"><div class="n">4</div><h3>Ative no app</h3><p class="muted">Baixe o BFS TOOLS, abra e cole a chave. Pronto.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="duvidas">
+    <div class="wrap faq">
+      <div class="label">Dúvidas</div>
+      <h2 style="margin:6px 0 10px">Perguntas frequentes</h2>
+      <details><summary>O BFS pode me dar ban em jogos competitivos?</summary><p>O BFS não abre, não lê e não altera o processo dos jogos. Ele só muda configurações do Windows e do driver de vídeo, as mesmas que você mudaria à mão. Nenhum programa pode garantir que um anticheat nunca vai implicar com nada, mas o BFS foi feito para ficar do lado seguro.</p></details>
+      <details><summary>Em quantos PCs posso usar?</summary><p>Cada licença vale para 1 PC. Se trocar de computador ou formatar, fale com o suporte que liberamos a troca.</p></details>
+      <details><summary>Quando o prazo começa a contar?</summary><p>No momento em que você ativa a licença no app, não na compra.</p></details>
+      <details><summary>O que acontece quando a licença vence?</summary><p>O BFS desfaz as otimizações que ele aplicou e volta o Windows como estava. É só renovar para usar de novo.</p></details>
+      <details><summary>Quanto tempo demora para receber a licença?</summary><p>A confirmação do Pix é feita manualmente, normalmente em poucos minutos no horário comercial. Para agilizar, envie o comprovante pelo WhatsApp.</p></details>
+      <details><summary>O BFS funciona em notebook?</summary><p>Sim. Em notebooks, o Modo Jogo também força a placa de vídeo dedicada nos jogos.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px">
+    <span>© <span id="year"></span> BFS TOOLS · murillo.bfs</span>
+    <span><a href="#" id="footerWhats" target="_blank" rel="noopener">Suporte pelo WhatsApp</a> · <a id="footerDownload" href="#" target="_blank" rel="noopener">Baixar o app</a></span>
+  </div>
+</footer>
+
+<!-- Checkout -->
+<div class="modal-bg" id="checkout">
+  <div class="card modal">
+    <button class="close" onclick="closeCheckout()" aria-label="Fechar">✕</button>
+    <div id="stepForm">
+      <div class="label" id="ckPlanLabel">Plano</div>
+      <h2 style="font-size:26px;margin-top:4px" id="ckTitle">Finalizar compra</h2>
+      <p class="muted" id="ckPrice" style="margin:4px 0 6px"></p>
+      <form id="ckForm" autocomplete="on">
+        <label for="ckName">Nome</label>
+        <input id="ckName" name="name" required maxlength="80" autocomplete="name">
+        <label for="ckEmail">E-mail</label>
+        <input id="ckEmail" name="email" type="email" required maxlength="120" autocomplete="email">
+        <label for="ckWhats">WhatsApp (com DDD)</label>
+        <input id="ckWhats" name="whatsapp" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(11) 91234-5678">
+        <div class="error" id="ckError"></div>
+        <button class="btn primary" type="submit" style="width:100%;margin-top:6px" id="ckSubmit">Gerar Pix</button>
+      </form>
+    </div>
+    <div id="stepPix" style="display:none"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="pix.js"></script>
+<script>
+const C = window.BFS_CONFIG;
+let PLANS = [], SETTINGS = {}, selectedPlan = null, pollTimer = null;
+document.getElementById("year").textContent = new Date().getFullYear();
+document.getElementById("footerDownload").href = C.downloadUrl;
+
+async function rpc(fn, args) {
+  const r = await fetch(`${C.supabaseUrl}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: C.supabaseAnonKey, Authorization: `Bearer ${C.supabaseAnonKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((data && (data.message || data.hint)) || "Não foi possível falar com o servidor.");
+  return data;
+}
+async function select(table, query) {
+  const r = await fetch(`${C.supabaseUrl}/rest/v1/${table}?${query}`, { headers: { apikey: C.supabaseAnonKey, Authorization: `Bearer ${C.supabaseAnonKey}` } });
+  if (!r.ok) throw new Error("Não foi possível carregar.");
+  return r.json();
+}
+function whatsLink(text) {
+  const n = (SETTINGS.whatsapp || "").replace(/\D/g, "");
+  return n ? `https://wa.me/${n.startsWith("55") ? n : "55" + n}?text=${encodeURIComponent(text)}` : null;
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+async function load() {
+  try {
+    [PLANS, [SETTINGS = {}]] = await Promise.all([
+      select("plans", "select=id,name,days,price_cents,sort&active=eq.true&order=sort"),
+      select("settings", "select=pix_key,pix_name,pix_city,whatsapp&id=eq.1"),
+    ]);
+    renderPlans();
+    const w = whatsLink("Olá! Tenho uma dúvida sobre o BFS TOOLS.");
+    if (w) document.getElementById("footerWhats").href = w; else document.getElementById("footerWhats").style.display = "none";
+    const q = new URLSearchParams(location.search);
+    if (q.get("pedido") && q.get("codigo")) showOrder(q.get("pedido"), q.get("codigo"));
+  } catch (e) {
+    document.getElementById("plans").innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p></div>`;
+  }
+}
+
+function renderPlans() {
+  const months = { 30: 1, 90: 3, 365: 12 };
+  document.getElementById("plans").innerHTML = PLANS.map(p => {
+    const m = months[p.days] || Math.round(p.days / 30);
+    const full = C.monthlyCents * m;
+    const off = m > 1 && full > p.price_cents ? Math.round((1 - p.price_cents / full) * 100) : 0;
+    const best = p.id === "anual";
+    return `<div class="card plan ${best ? "best" : ""}">
+      ${off ? `<span class="tag">${off}% OFF</span>` : ""}
+      <h3>${esc(p.name)}</h3>
+      <div class="price">${brl(p.price_cents)}</div>
+      <div class="old">${off ? brl(full) : "&nbsp;"}</div>
+      <div class="per">${m > 1 ? `equivale a ${brl(Math.round(p.price_cents / m))} por mês` : "renove quando quiser"}</div>
+      <ul><li>${p.days} dias de acesso completo</li><li>Modo Jogo, Saúde do PC e todas as ferramentas</li><li>Atualizações automáticas</li><li>1 PC por licença</li></ul>
+      <button class="btn ${best ? "primary" : ""}" onclick="openCheckout('${esc(p.id)}')">Assinar ${esc(p.name.toLowerCase())}</button>
+    </div>`;
+  }).join("");
+}
+
+function openCheckout(id) {
+  selectedPlan = PLANS.find(p => p.id === id);
+  if (!selectedPlan) return;
+  document.getElementById("ckPlanLabel").textContent = "Plano " + selectedPlan.name;
+  document.getElementById("ckTitle").textContent = "Finalizar compra";
+  document.getElementById("ckPrice").textContent = `${brl(selectedPlan.price_cents)} · ${selectedPlan.days} dias de acesso`;
+  document.getElementById("ckError").textContent = "";
+  document.getElementById("stepForm").style.display = "";
+  document.getElementById("stepPix").style.display = "none";
+  document.getElementById("checkout").classList.add("open");
+  document.getElementById("ckName").focus();
+}
+function closeCheckout() {
+  document.getElementById("checkout").classList.remove("open");
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+document.getElementById("ckForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const btn = document.getElementById("ckSubmit"), err = document.getElementById("ckError");
+  err.textContent = ""; btn.disabled = true; btn.textContent = "Gerando…";
+  try {
+    const o = await rpc("create_order", {
+      p_plan: selectedPlan.id,
+      p_name: document.getElementById("ckName").value,
+      p_email: document.getElementById("ckEmail").value,
+      p_whatsapp: document.getElementById("ckWhats").value,
+    });
+    const url = new URL(location.href);
+    url.hash = ""; url.search = `?pedido=${o.id}&codigo=${o.code}`;
+    history.replaceState(null, "", url);
+    try { localStorage.setItem("bfs-ultimo-pedido", url.toString()); } catch { }
+    showPix(o, url.toString());
+  } catch (e) {
+    err.textContent = e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "Gerar Pix";
+  }
+});
+
+function showPix(o, orderUrl) {
+  const payload = buildPixPayload({ key: SETTINGS.pix_key, name: SETTINGS.pix_name, city: SETTINGS.pix_city, amountCents: o.amount_cents, txid: o.code });
+  const w = whatsLink(`Olá! Paguei o pedido ${o.code} do BFS TOOLS (${o.plan}, ${brl(o.amount_cents)}). Segue o comprovante.`);
+  const el = document.getElementById("stepPix");
+  el.innerHTML = `
+    <div class="label">Pedido ${esc(o.code)} · ${esc(o.plan)}</div>
+    <h2 style="font-size:26px;margin-top:4px">Pague com Pix</h2>
+    <p class="muted" style="margin:4px 0 0">Valor: <b style="color:var(--fg)">${brl(o.amount_cents)}</b></p>
+    <div class="pixbox">
+      <div class="qr" id="qr"></div>
+      <div>
+        <p class="muted" style="margin:0">Abra o app do seu banco, escolha <b>Pix › Ler QR Code</b> ou <b>Pix Copia e Cola</b>.</p>
+        <div class="copyrow"><input id="pixCode" readonly value="${esc(payload)}"><button class="btn small" id="copyPix">Copiar</button></div>
+        ${w ? `<a class="btn small" style="margin-top:12px" href="${esc(w)}" target="_blank" rel="noopener">Enviar comprovante no WhatsApp</a>` : ""}
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px;padding:16px;background:var(--panel)">
+      <div id="orderState"><b>Aguardando confirmação do pagamento…</b><br><span class="muted" style="font-size:14px">Esta página atualiza sozinha. Assim que confirmarmos, sua licença aparece aqui.</span></div>
+    </div>
+    <p class="faint" style="font-size:13px;margin:12px 0 0">Guarde o link deste pedido para voltar depois: <a href="${esc(orderUrl)}">${esc(orderUrl)}</a></p>`;
+  renderQr(document.getElementById("qr"), payload);
+  document.getElementById("copyPix").onclick = async () => {
+    try { await navigator.clipboard.writeText(payload); } catch { document.getElementById("pixCode").select(); document.execCommand("copy"); }
+    document.getElementById("copyPix").textContent = "Copiado ✓";
+  };
+  document.getElementById("stepForm").style.display = "none";
+  el.style.display = "";
+  document.getElementById("checkout").classList.add("open");
+  startPolling(o.id, o.code);
+}
+
+function startPolling(id, code) {
+  if (pollTimer) clearInterval(pollTimer);
+  const tick = async () => {
+    try {
+      const s = await rpc("order_status", { p_id: id, p_code: code });
+      if (!s) return;
+      if (s.status === "pago" && s.license_key) { clearInterval(pollTimer); pollTimer = null; showPaid(s); }
+      else if (s.status === "cancelado") { clearInterval(pollTimer); pollTimer = null;
+        document.getElementById("orderState").innerHTML = `<b class="error">Pedido cancelado.</b> <span class="muted">Se já pagou, fale com o suporte pelo WhatsApp.</span>`; }
+    } catch { }
+  };
+  tick();
+  pollTimer = setInterval(tick, 15000);
+}
+
+function showPaid(s) {
+  document.getElementById("orderState").innerHTML = `
+    <b class="ok">✓ Pagamento confirmado! Sua licença ${esc(s.plan)}:</b>
+    <div class="keybox" style="margin:12px 0">${esc(s.license_key)}</div>
+    <ol class="muted" style="margin:0;padding-left:20px;font-size:15px">
+      <li><a href="${esc(C.downloadUrl)}" target="_blank" rel="noopener">Baixe o BFS TOOLS</a>, extraia o .zip e abra o <b>BFSTOOLS.exe</b>.</li>
+      <li>Cole a chave acima na tela de ativação.</li>
+      <li>O prazo começa a contar quando você ativar.</li>
+    </ol>`;
+}
+
+async function showOrder(id, code) {
+  try {
+    const s = await rpc("order_status", { p_id: id, p_code: code });
+    if (!s) return;
+    const plan = PLANS.find(p => p.name === s.plan) || {};
+    const o = { id, code: s.code, amount_cents: s.amount_cents, plan: s.plan };
+    if (s.status === "pago" && s.license_key) {
+      showPix(o, location.href);
+      clearInterval(pollTimer); pollTimer = null;
+      showPaid(s);
+    } else if (s.status === "pendente") {
+      showPix(o, location.href);
+    }
+  } catch { }
+}
+
+document.getElementById("checkout").addEventListener("click", (e) => { if (e.target.id === "checkout") closeCheckout(); });
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BFS TOOLS · Painel master</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { min-height: 100vh; }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .bar .brand { display: flex; gap: 10px; align-items: center; font-family: var(--display); font-weight: 700; }
+  .bar .brand img { width: 28px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 22px 0 18px; }
+  .tab { padding: 9px 16px; border-radius: 99px; border: 1px solid var(--line2); background: transparent; color: var(--muted); cursor: pointer; font-weight: 600; font-family: var(--font); }
+  .tab.on { background: var(--grad); color: #050817; border-color: var(--cyan); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  .stat .v { font-family: var(--display); font-size: 28px; font-weight: 700; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--faint); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 11px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td .sub { color: var(--faint); font-size: 12.5px; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .toolbar input { max-width: 320px; }
+  .scroll { overflow-x: auto; }
+  #login { max-width: 420px; margin: 90px auto; }
+  @media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; } .row2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="login" class="card" style="display:none">
+  <div style="display:flex;gap:10px;align-items:center"><img src="logo.svg" alt="" style="width:34px"><h2 style="font-size:24px">Painel master</h2></div>
+  <p class="muted" style="margin:8px 0 0">Acesso restrito ao administrador do BFS TOOLS.</p>
+  <form id="loginForm">
+    <label for="lEmail">E-mail</label>
+    <input id="lEmail" type="email" autocomplete="username" required>
+    <label for="lPass">Senha</label>
+    <input id="lPass" type="password" autocomplete="current-password" required>
+    <div class="error" id="lErr"></div>
+    <button class="btn primary" style="width:100%" type="submit">Entrar</button>
+  </form>
+</div>
+
+<div id="app" style="display:none">
+  <div class="bar">
+    <div class="brand"><img src="logo.svg" alt=""><span>BFS TOOLS · Painel master</span></div>
+    <div><span class="faint" id="who" style="margin-right:12px;font-size:14px"></span><button class="btn small" onclick="logout()">Sair</button></div>
+  </div>
+  <div class="wrap" style="padding-bottom:60px">
+    <div class="tabs">
+      <button class="tab on" data-tab="orders">Pedidos</button>
+      <button class="tab" data-tab="licenses">Licenças</button>
+      <button class="tab" data-tab="new">Nova licença / patrocínio</button>
+      <button class="tab" data-tab="settings">Configurações</button>
+    </div>
+    <div class="stats" id="stats"></div>
+
+    <section data-panel="orders">
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin-right:auto">Pedidos</h3>
+          <select id="orderFilter" style="max-width:200px"><option value="pendente">Pendentes</option><option value="pago">Pagos</option><option value="cancelado">Cancelados</option><option value="">Todos</option></select>
+          <button class="btn small" onclick="loadAll()">Atualizar</button>
+        </div>
+        <div class="scroll"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Plano</th><th>Valor</th><th>Data</th><th>Status</th><th></th></tr></thead><tbody id="ordersBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section data-panel="licenses" style="display:none">
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin-right:auto">Licenças</h3>
+          <input id="licSearch" placeholder="Buscar nome, e-mail, final da chave…">
+          <button class="btn small" onclick="loadAll()">Atualizar</button>
+        </div>
+        <div class="scroll"><table><thead><tr><th>Titular</th><th>Tipo</th><th>Chave</th><th>PC</th><th>Validade</th><th>Status</th><th></th></tr></thead><tbody id="licBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section data-panel="new" style="display:none">
+      <div class="card" style="max-width:620px">
+        <h3>Gerar licença</h3>
+        <p class="muted" style="margin:6px 0 0">Para patrocinados, parceiros ou cortesias. O prazo começa quando a pessoa ativar no app.</p>
+        <form id="newForm">
+          <div class="row2">
+            <div><label>Tipo</label><select id="nKind"><option value="patrocinio">Patrocínio (marketing)</option><option value="cortesia">Cortesia</option><option value="venda">Venda manual</option></select></div>
+            <div><label>Dias de acesso</label><input id="nDays" type="number" min="1" max="3650" value="30" required></div>
+          </div>
+          <div class="row2">
+            <div><label>Nome</label><input id="nName" maxlength="80" required></div>
+            <div><label>E-mail (opcional)</label><input id="nEmail" type="email" maxlength="120"></div>
+          </div>
+          <label>Observação (ex.: canal, @ do Instagram)</label><input id="nNotes" maxlength="200">
+          <div class="error" id="nErr"></div>
+          <button class="btn primary" type="submit">Gerar licença</button>
+        </form>
+        <div id="newResult" style="margin-top:16px"></div>
+      </div>
+    </section>
+
+    <section data-panel="settings" style="display:none">
+      <div class="card" style="max-width:620px">
+        <h3>Recebimento e suporte</h3>
+        <p class="muted" style="margin:6px 0 0">Usados no QR Code do Pix e nos botões de WhatsApp do site.</p>
+        <form id="setForm">
+          <label>Chave Pix</label><input id="sKey" maxlength="77" required>
+          <div class="row2">
+            <div><label>Nome do recebedor</label><input id="sName" maxlength="25"></div>
+            <div><label>Cidade</label><input id="sCity" maxlength="15"></div>
+          </div>
+          <label>WhatsApp de suporte (com DDD)</label><input id="sWhats" maxlength="20" placeholder="11912345678">
+          <div class="error" id="sErr"></div>
+          <button class="btn primary" type="submit">Salvar</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-bg" id="keyModal">
+  <div class="card modal">
+    <button class="close" onclick="document.getElementById('keyModal').classList.remove('open')">✕</button>
+    <div id="keyModalBody"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="pix.js"></script>
+<script>
+const C = window.BFS_CONFIG;
+const sb = supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: true } });
+let ORDERS = [], LICENSES = [], PLANS = [], SETTINGS = {};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dt = d => d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
+const day = d => d ? new Date(d).toLocaleDateString("pt-BR") : "—";
+
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return showLogin();
+  const { data: isAdmin, error } = await sb.rpc("is_admin");
+  if (error || !isAdmin) { await sb.auth.signOut(); return showLogin("Esta conta não é administradora."); }
+  document.getElementById("who").textContent = session.user.email;
+  document.getElementById("login").style.display = "none";
+  document.getElementById("app").style.display = "";
+  loadAll();
+}
+function showLogin(msg) {
+  document.getElementById("app").style.display = "none";
+  document.getElementById("login").style.display = "";
+  document.getElementById("lErr").textContent = msg || "";
+}
+document.getElementById("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithPassword({ email: lEmail.value.trim(), password: lPass.value });
+  lPass.value = "";
+  if (error) { document.getElementById("lErr").textContent = "E-mail ou senha incorretos."; return; }
+  boot();
+});
+async function logout() { await sb.auth.signOut(); showLogin(); }
+
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  document.querySelectorAll("[data-panel]").forEach(p => p.style.display = p.dataset.panel === t.dataset.tab ? "" : "none");
+});
+
+async function loadAll() {
+  const [o, l, p, s] = await Promise.all([
+    sb.from("orders").select("*").order("created_at", { ascending: false }).limit(500),
+    sb.from("licenses").select("*").order("created_at", { ascending: false }).limit(1000),
+    sb.from("plans").select("*").order("sort"),
+    sb.from("settings").select("*").eq("id", 1).single(),
+  ]);
+  if (o.error || l.error) { alert("Sessão expirada ou sem permissão. Entre de novo."); return logout(); }
+  ORDERS = o.data; LICENSES = l.data; PLANS = p.data || []; SETTINGS = s.data || {};
+  renderStats(); renderOrders(); renderLicenses(); fillSettings();
+}
+
+function renderStats() {
+  const now = new Date(), month = new Date(now.getFullYear(), now.getMonth(), 1);
+  const paidMonth = ORDERS.filter(o => o.status === "pago" && new Date(o.paid_at) >= month);
+  const active = LICENSES.filter(l => l.status === "ativa" && l.expires_at && new Date(l.expires_at) > now).length;
+  const pending = ORDERS.filter(o => o.status === "pendente").length;
+  const soon = LICENSES.filter(l => l.status === "ativa" && l.expires_at && new Date(l.expires_at) > now && new Date(l.expires_at) - now < 7 * 864e5).length;
+  document.getElementById("stats").innerHTML = [
+    ["Pedidos pendentes", pending], ["Vendas no mês", brl(paidMonth.reduce((a, o) => a + o.amount_cents, 0))],
+    ["Licenças ativas", active], ["Vencem em 7 dias", soon],
+  ].map(([k, v]) => `<div class="card stat"><div class="label">${k}</div><div class="v">${v}</div></div>`).join("");
+}
+
+const planName = id => (PLANS.find(p => p.id === id) || {}).name || id || "Personalizado";
+function statusPill(s) { return `<span class="pill ${s === "pago" ? "ok" : s === "pendente" ? "warn" : "bad"}">${s}</span>`; }
+
+function renderOrders() {
+  const f = document.getElementById("orderFilter").value;
+  const list = ORDERS.filter(o => !f || o.status === f);
+  document.getElementById("ordersBody").innerHTML = list.length ? list.map(o => `
+    <tr>
+      <td class="mono">${esc(o.code)}</td>
+      <td>${esc(o.customer_name)}<div class="sub">${esc(o.customer_email)}${o.customer_whatsapp ? " · " + esc(o.customer_whatsapp) : ""}</div></td>
+      <td>${esc(planName(o.plan_id))}</td>
+      <td>${brl(o.amount_cents)}</td>
+      <td>${dt(o.created_at)}</td>
+      <td>${statusPill(o.status)}</td>
+      <td><div class="actions">${o.status === "pendente"
+        ? `<button class="btn small primary" onclick="markPaid('${o.id}')">Confirmar Pix</button><button class="btn small danger" onclick="cancelOrder('${o.id}')">Cancelar</button>`
+        : o.status === "pago" ? `<button class="btn small" onclick="showKey('${o.id}')">Ver licença</button>` : ""}</div></td>
+    </tr>`).join("") : `<tr><td colspan="7" class="muted">Nenhum pedido.</td></tr>`;
+}
+document.getElementById("orderFilter").onchange = renderOrders;
+
+async function markPaid(id) {
+  const o = ORDERS.find(x => x.id === id);
+  if (!confirm(`Confirmar que o Pix de ${brl(o.amount_cents)} do pedido ${o.code} (${o.customer_name}) caiu na sua conta?\n\nIsso gera a licença e libera para o cliente.`)) return;
+  const { data: key, error } = await sb.rpc("admin_mark_paid", { p_order: id });
+  if (error) return alert(error.message);
+  await loadAll();
+  showKey(id, key);
+}
+async function cancelOrder(id) {
+  if (!confirm("Cancelar este pedido?")) return;
+  const { error } = await sb.rpc("admin_cancel_order", { p_order: id });
+  if (error) return alert(error.message);
+  loadAll();
+}
+function deliveryText(name, key, planLabel) {
+  return `Olá, ${name.split(" ")[0]}! Seu pagamento do BFS TOOLS foi confirmado ✅\n\nSua licença (${planLabel}):\n${key}\n\n1) Baixe: ${C.downloadUrl}\n2) Abra o BFSTOOLS.exe e cole a chave na tela de ativação.\nO prazo começa a contar quando você ativar. Bom jogo!`;
+}
+function waLink(phone, text) {
+  let n = String(phone || "").replace(/\D/g, "");
+  if (!n) return null;
+  if (!n.startsWith("55")) n = "55" + n;
+  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+}
+function showKey(orderId, key) {
+  const o = ORDERS.find(x => x.id === orderId);
+  key = key || o.delivered_key;
+  const text = deliveryText(o.customer_name, key, planName(o.plan_id));
+  openKeyModal(`Licença do pedido ${o.code}`, o.customer_name, key, text, o.customer_whatsapp);
+}
+function openKeyModal(title, name, key, text, phone) {
+  const wa = waLink(phone, text);
+  document.getElementById("keyModalBody").innerHTML = `
+    <div class="label">${esc(title)}</div><h2 style="font-size:22px;margin:4px 0 12px">${esc(name)}</h2>
+    <div class="keybox">${esc(key)}</div>
+    <p class="muted" style="font-size:14px">O cliente também vê a chave no link do pedido, no site, assim que você confirma.</p>
+    <div class="actions">
+      ${wa ? `<a class="btn primary" target="_blank" rel="noopener" href="${esc(wa)}">Enviar no WhatsApp</a>` : ""}
+      <button class="btn" id="copyMsg">Copiar mensagem</button>
+      <button class="btn" id="copyKey">Copiar só a chave</button>
+    </div>`;
+  document.getElementById("copyMsg").onclick = () => navigator.clipboard.writeText(text).then(() => document.getElementById("copyMsg").textContent = "Copiado ✓");
+  document.getElementById("copyKey").onclick = () => navigator.clipboard.writeText(key).then(() => document.getElementById("copyKey").textContent = "Copiado ✓");
+  document.getElementById("keyModal").classList.add("open");
+}
+
+function licState(l) {
+  if (l.status === "revogada") return `<span class="pill bad">revogada</span>`;
+  if (!l.activated_at) return `<span class="pill info">não ativada</span>`;
+  return new Date(l.expires_at) > new Date() ? `<span class="pill ok">ativa</span>` : `<span class="pill bad">vencida</span>`;
+}
+function renderLicenses() {
+  const q = document.getElementById("licSearch").value.trim().toLowerCase();
+  const list = LICENSES.filter(l => !q || [l.holder_name, l.holder_email, l.key_hint, l.notes, l.device_name].join(" ").toLowerCase().includes(q));
+  const kinds = { venda: "Venda", patrocinio: "Patrocínio", cortesia: "Cortesia" };
+  document.getElementById("licBody").innerHTML = list.length ? list.map(l => `
+    <tr>
+      <td>${esc(l.holder_name || "—")}<div class="sub">${esc(l.holder_email)}${l.notes ? " · " + esc(l.notes) : ""}</div></td>
+      <td>${kinds[l.kind] || l.kind}<div class="sub">${esc(planName(l.plan_id))} · ${l.days} dias</div></td>
+      <td class="mono">…${esc(l.key_hint)}</td>
+      <td>${l.device_name ? esc(l.device_name) : "—"}<div class="sub">${l.last_seen_at ? "visto " + dt(l.last_seen_at) : ""}${l.app_version ? " · v" + esc(l.app_version) : ""}</div></td>
+      <td>${l.expires_at ? day(l.expires_at) : "ao ativar"}<div class="sub">${l.activated_at ? "ativada " + day(l.activated_at) : ""}</div></td>
+      <td>${licState(l)}</td>
+      <td><div class="actions">
+        <button class="btn small" onclick="licAction('${l.id}','adicionar_dias')">+ dias</button>
+        ${l.device_hash ? `<button class="btn small" onclick="licAction('${l.id}','trocar_pc')">Liberar troca de PC</button>` : ""}
+        ${l.status === "ativa" ? `<button class="btn small danger" onclick="licAction('${l.id}','revogar')">Revogar</button>` : `<button class="btn small" onclick="licAction('${l.id}','reativar')">Reativar</button>`}
+      </div></td>
+    </tr>`).join("") : `<tr><td colspan="7" class="muted">Nenhuma licença.</td></tr>`;
+}
+document.getElementById("licSearch").oninput = renderLicenses;
+
+async function licAction(id, action) {
+  const l = LICENSES.find(x => x.id === id);
+  let days = 0;
+  if (action === "adicionar_dias") {
+    days = parseInt(prompt(`Quantos dias adicionar para ${l.holder_name || "esta licença"}?`, "30"), 10);
+    if (!days || days < 1) return;
+  } else {
+    const msg = { trocar_pc: "Liberar esta licença para ser ativada em outro PC? O PC atual perde o acesso na próxima verificação.",
+                  revogar: "Revogar esta licença? O BFS do cliente para de funcionar e desfaz as otimizações.", reativar: "Reativar esta licença?" }[action];
+    if (!confirm(msg)) return;
+  }
+  const { error } = await sb.rpc("admin_license_action", { p_license: id, p_action: action, p_days: days });
+  if (error) return alert(error.message);
+  loadAll();
+}
+
+document.getElementById("newForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = document.getElementById("nErr"); err.textContent = "";
+  const name = nName.value.trim(), days = parseInt(nDays.value, 10);
+  const { data: key, error } = await sb.rpc("admin_create_license", { p_days: days, p_kind: nKind.value, p_name: name, p_email: nEmail.value.trim(), p_notes: nNotes.value.trim() });
+  if (error) { err.textContent = error.message; return; }
+  const text = `Olá, ${name.split(" ")[0]}! Aqui está sua licença do BFS TOOLS (${days} dias):\n${key}\n\n1) Baixe: ${C.downloadUrl}\n2) Abra o BFSTOOLS.exe e cole a chave na tela de ativação.\nO prazo começa quando você ativar. Bom jogo!`;
+  openKeyModal(nKind.options[nKind.selectedIndex].text, name, key, text, "");
+  e.target.reset(); nDays.value = 30;
+  loadAll();
+});
+
+function fillSettings() {
+  sKey.value = SETTINGS.pix_key || ""; sName.value = SETTINGS.pix_name || ""; sCity.value = SETTINGS.pix_city || ""; sWhats.value = SETTINGS.whatsapp || "";
+}
+document.getElementById("setForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const { error } = await sb.from("settings").update({ pix_key: sKey.value.trim(), pix_name: sName.value.trim(), pix_city: sCity.value.trim(),
+    whatsapp: sWhats.value.replace(/\D/g, ""), updated_at: new Date().toISOString() }).eq("id", 1);
+  document.getElementById("sErr").innerHTML = error ? esc(error.message) : `<span class="ok">Salvo ✓</span>`;
+  if (!error) loadAll();
+});
+
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") showLogin(); });
+boot();
+</script>
+</body>
+</html>
