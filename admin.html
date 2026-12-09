@@ -23,11 +23,12 @@
   td .sub { color: var(--faint); font-size: 12.5px; }
   .actions { display: flex; gap: 6px; flex-wrap: wrap; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 14px; }
   .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
   .toolbar input { max-width: 320px; }
   .scroll { overflow-x: auto; }
   #login { max-width: 420px; margin: 90px auto; }
-  @media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; } .row2 { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; } .row2, .row3 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -55,6 +56,7 @@
       <button class="tab" data-tab="licenses">Licenças</button>
       <button class="tab" data-tab="customers">Clientes</button>
       <button class="tab" data-tab="new">Nova licença / patrocínio</button>
+      <button class="tab" data-tab="prices">Preços e cupons</button>
       <button class="tab" data-tab="settings">Configurações</button>
     </div>
     <div class="stats" id="stats"></div>
@@ -111,6 +113,41 @@
       </div>
     </section>
 
+    <section data-panel="prices" style="display:none">
+      <div class="card" style="max-width:720px">
+        <h3>Preços dos planos</h3>
+        <p class="muted" style="margin:6px 0 0;font-size:14px">Mude o preço do mensal e o desconto do trimestral e do anual. O site calcula sozinho: preço = mensal × meses − desconto.</p>
+        <form id="priceForm">
+          <div class="row3">
+            <div><label>Mensal (R$)</label><input id="pMonthly" inputmode="decimal" required></div>
+            <div><label>Desconto trimestral (%)</label><input id="pTri" type="number" min="0" max="90" required></div>
+            <div><label>Desconto anual (%)</label><input id="pAnual" type="number" min="0" max="90" required></div>
+          </div>
+          <div id="pPreview" class="card" style="margin-top:14px;padding:14px;background:var(--panel)"></div>
+          <div class="error" id="pErr"></div>
+          <button class="btn primary" type="submit">Salvar preços</button>
+        </form>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3>Cupons de desconto</h3>
+        <p class="muted" style="margin:6px 0 0;font-size:14px">Ex.: <b>TIAGO10</b> = 10% de desconto. Ideal para influenciadores: aqui você vê quantas vendas cada cupom trouxe. Link pronto: o cliente que abrir o link já entra com o cupom aplicado.</p>
+        <form id="couponForm">
+          <div class="row3">
+            <div><label>Código</label><input id="cCode" maxlength="20" required placeholder="TIAGO10" style="text-transform:uppercase"></div>
+            <div><label>Desconto (%)</label><input id="cPct" type="number" min="1" max="90" required value="10"></div>
+            <div><label>Limite de usos (vazio = sem limite)</label><input id="cMax" type="number" min="1"></div>
+          </div>
+          <div class="row2">
+            <div><label>Válido até (opcional)</label><input id="cExp" type="date"></div>
+            <div><label>Observação (ex.: nome do influenciador)</label><input id="cNote" maxlength="80"></div>
+          </div>
+          <div class="error" id="cErr"></div>
+          <button class="btn primary" type="submit">Salvar cupom</button>
+        </form>
+        <div class="scroll" style="margin-top:16px"><table><thead><tr><th>Cupom</th><th>Desconto</th><th>Usos</th><th>Vendas</th><th>Validade</th><th>Status</th><th></th></tr></thead><tbody id="couponBody"></tbody></table></div>
+      </div>
+    </section>
+
     <section data-panel="settings" style="display:none">
       <div class="card" style="max-width:620px">
         <h3>Recebimento e suporte</h3>
@@ -143,7 +180,7 @@
 <script>
 const C = window.BFS_CONFIG;
 const sb = supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: true } });
-let ORDERS = [], LICENSES = [], PLANS = [], SETTINGS = {}, CUSTOMERS = [];
+let ORDERS = [], LICENSES = [], PLANS = [], SETTINGS = {}, CUSTOMERS = [], COUPONS = [];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dt = d => d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
 const day = d => d ? new Date(d).toLocaleDateString("pt-BR") : "—";
@@ -178,16 +215,17 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
 });
 
 async function loadAll() {
-  const [o, l, p, s, cu] = await Promise.all([
+  const [o, l, p, s, cu, cps] = await Promise.all([
     sb.from("orders").select("*").order("created_at", { ascending: false }).limit(500),
     sb.from("licenses").select("*").order("created_at", { ascending: false }).limit(1000),
     sb.from("plans").select("*").order("sort"),
     sb.from("settings").select("*").eq("id", 1).single(),
     sb.from("customers").select("id,email,name,whatsapp,created_at,last_login").order("created_at", { ascending: false }).limit(2000),
+    sb.from("coupons").select("*").order("created_at", { ascending: false }),
   ]);
   if (o.error || l.error) { alert("Sessão expirada ou sem permissão. Entre de novo."); return logout(); }
-  ORDERS = o.data; LICENSES = l.data; PLANS = p.data || []; SETTINGS = s.data || {}; CUSTOMERS = cu.data || [];
-  renderStats(); renderOrders(); renderLicenses(); renderCustomers(); fillSettings();
+  ORDERS = o.data; LICENSES = l.data; PLANS = p.data || []; SETTINGS = s.data || {}; CUSTOMERS = cu.data || []; COUPONS = cps.data || [];
+  renderStats(); renderOrders(); renderLicenses(); renderCustomers(); fillSettings(); fillPrices(); renderCoupons();
 }
 
 function renderStats() {
@@ -212,7 +250,7 @@ function renderOrders() {
     <tr>
       <td class="mono">${esc(o.code)}</td>
       <td>${esc(o.customer_name)}<div class="sub">${esc(o.customer_email)}${o.customer_whatsapp ? " · " + esc(o.customer_whatsapp) : ""}</div></td>
-      <td>${esc(planName(o.plan_id))}</td>
+      <td>${esc(planName(o.plan_id))}${o.coupon_code ? `<div class="sub">cupom ${esc(o.coupon_code)}</div>` : ""}</td>
       <td>${brl(o.amount_cents)}</td>
       <td>${dt(o.created_at)}</td>
       <td>${statusPill(o.status)}</td>
@@ -238,7 +276,7 @@ async function cancelOrder(id) {
   loadAll();
 }
 function deliveryText(name, key, planLabel) {
-  return `Olá, ${name.split(" ")[0]}! Seu pagamento do BFS TOOLS foi confirmado ✅\n\nSua licença (${planLabel}):\n${key}\n\n1) Baixe: ${C.downloadUrl}\n2) Abra o BFSTOOLS.exe e cole a chave na tela de ativação.\nO prazo começa a contar quando você ativar.\n\nSua licença, os dias restantes e o download ficam sempre em Minha conta: ${C.accountUrl}\nBom jogo!`;
+  return `Olá, ${name.split(" ")[0]}! Seu pagamento do BFS TOOLS foi confirmado ✅\n\nSua licença (${planLabel}):\n${key}\n\n1) Baixe: ${C.downloadUrl}\n2) Abra o arquivo baixado, clique em Instalar e cole a chave na tela de ativação.\nO prazo começa a contar quando você ativar.\n\nSua licença, os dias restantes e o download ficam sempre em Minha conta: ${C.accountUrl}\nBom jogo!`;
 }
 function waLink(phone, text) {
   let n = String(phone || "").replace(/\D/g, "");
@@ -298,7 +336,7 @@ function licState(l) {
 function renderLicenses() {
   const q = document.getElementById("licSearch").value.trim().toLowerCase();
   const list = LICENSES.filter(l => !q || [l.holder_name, l.holder_email, l.key_hint, l.notes, l.device_name].join(" ").toLowerCase().includes(q));
-  const kinds = { venda: "Venda", patrocinio: "Patrocínio", cortesia: "Cortesia" };
+  const kinds = { venda: "Venda", patrocinio: "Patrocínio", cortesia: "Cortesia", teste: "Teste grátis" };
   document.getElementById("licBody").innerHTML = list.length ? list.map(l => `
     <tr>
       <td>${esc(l.holder_name || "—")}<div class="sub">${esc(l.holder_email)}${l.notes ? " · " + esc(l.notes) : ""}</div></td>
@@ -338,11 +376,91 @@ document.getElementById("newForm").addEventListener("submit", async e => {
   const name = nName.value.trim(), days = parseInt(nDays.value, 10);
   const { data: key, error } = await sb.rpc("admin_create_license", { p_days: days, p_kind: nKind.value, p_name: name, p_email: nEmail.value.trim(), p_notes: nNotes.value.trim() });
   if (error) { err.textContent = error.message; return; }
-  const text = `Olá, ${name.split(" ")[0]}! Aqui está sua licença do BFS TOOLS (${days} dias):\n${key}\n\n1) Baixe: ${C.downloadUrl}\n2) Abra o BFSTOOLS.exe e cole a chave na tela de ativação.\nO prazo começa quando você ativar. Bom jogo!`;
+  const text = `Olá, ${name.split(" ")[0]}! Aqui está sua licença do BFS TOOLS (${days} dias):\n${key}\n\n1) Baixe: ${C.downloadUrl}\n2) Abra o arquivo baixado, clique em Instalar e cole a chave na tela de ativação.\nO prazo começa quando você ativar. Bom jogo!`;
   openKeyModal(nKind.options[nKind.selectedIndex].text, name, key, text, "");
   e.target.reset(); nDays.value = 30;
   loadAll();
 });
+
+// ---------------------------------------------------------------- preços
+function centsFromInput(v) { const n = Number(String(v).replace(/[^0-9,\.]/g, "").replace(",", ".")); return Number.isFinite(n) ? Math.round(n * 100) : NaN; }
+function fillPrices() {
+  const m = PLANS.find(p => p.id === "mensal"), t = PLANS.find(p => p.id === "trimestral"), a = PLANS.find(p => p.id === "anual");
+  if (!m) return;
+  pMonthly.value = (m.price_cents / 100).toFixed(2).replace(".", ",");
+  pTri.value = t ? (t.discount_pct ?? 10) : 10;
+  pAnual.value = a ? (a.discount_pct ?? 15) : 15;
+  previewPrices();
+}
+function previewPrices() {
+  const m = centsFromInput(pMonthly.value), t = Number(pTri.value), a = Number(pAnual.value);
+  const box = document.getElementById("pPreview");
+  if (!(m >= 100) || !(t >= 0 && t <= 90) || !(a >= 0 && a <= 90)) { box.innerHTML = '<span class="error">Confira os valores.</span>'; return; }
+  const tri = Math.round(m * 3 * (100 - t) / 100), anu = Math.round(m * 12 * (100 - a) / 100);
+  box.innerHTML = `<div class="label">Como vai ficar no site</div>
+    <div style="margin-top:8px;line-height:1.9">
+      <b>Mensal:</b> ${brl(m)}<br>
+      <b>Trimestral:</b> ${brl(tri)} <span class="faint">(3 × ${brl(m)} = ${brl(m * 3)}, −${t}% · equivale a ${brl(Math.round(tri / 3))}/mês)</span><br>
+      <b>Anual:</b> ${brl(anu)} <span class="faint">(12 × ${brl(m)} = ${brl(m * 12)}, −${a}% · equivale a ${brl(Math.round(anu / 12))}/mês)</span>
+    </div>`;
+}
+["pMonthly", "pTri", "pAnual"].forEach(id => document.getElementById(id).addEventListener("input", previewPrices));
+document.getElementById("priceForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = document.getElementById("pErr"); err.textContent = "";
+  const m = centsFromInput(pMonthly.value);
+  if (!confirm("Salvar os novos preços? Eles valem na hora para novos pedidos (pedidos já feitos não mudam).")) return;
+  const { error } = await sb.rpc("admin_set_prices", { p_monthly_cents: m, p_tri_pct: Number(pTri.value), p_anual_pct: Number(pAnual.value) });
+  err.innerHTML = error ? esc(error.message) : '<span class="ok">Preços salvos ✓ Já estão no site.</span>';
+  if (!error) loadAll();
+});
+
+// ---------------------------------------------------------------- cupons
+function renderCoupons() {
+  const now = new Date();
+  const site = (C.downloadUrl || "").split("?")[0];
+  document.getElementById("couponBody").innerHTML = COUPONS.length ? COUPONS.map(c => {
+    const sales = ORDERS.filter(o => o.coupon_code === c.code && o.status === "pago");
+    const total = sales.reduce((s, o) => s + o.amount_cents, 0);
+    const expired = c.expires_at && new Date(c.expires_at) <= now;
+    const full = c.max_uses && c.uses >= c.max_uses;
+    const st = !c.active ? '<span class="pill bad">desligado</span>' : expired ? '<span class="pill bad">vencido</span>' : full ? '<span class="pill warn">esgotado</span>' : '<span class="pill ok">ativo</span>';
+    const link = `${site}?cupom=${encodeURIComponent(c.code)}#planos`;
+    return `<tr>
+      <td class="mono"><b>${esc(c.code)}</b><div class="sub">${esc(c.note)}</div></td>
+      <td>${c.percent}%</td>
+      <td>${c.uses}${c.max_uses ? " / " + c.max_uses : ""}</td>
+      <td>${sales.length} · ${brl(total)}</td>
+      <td>${c.expires_at ? day(c.expires_at) : "sem prazo"}</td>
+      <td>${st}</td>
+      <td><div class="actions">
+        <button class="btn small" onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>this.textContent='Copiado ✓')">Copiar link</button>
+        <button class="btn small" onclick="toggleCoupon('${esc(c.code)}')">${c.active ? "Desligar" : "Ligar"}</button>
+        <button class="btn small danger" onclick="deleteCoupon('${esc(c.code)}')">Apagar</button>
+      </div></td></tr>`;
+  }).join("") : '<tr><td colspan="7" class="muted">Nenhum cupom ainda.</td></tr>';
+}
+document.getElementById("couponForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = document.getElementById("cErr"); err.textContent = "";
+  const exp = cExp.value ? new Date(cExp.value + "T23:59:59").toISOString() : null;
+  const { error } = await sb.rpc("admin_coupon_save", { p_code: cCode.value.trim().toUpperCase(), p_percent: Number(cPct.value),
+    p_max_uses: cMax.value ? Number(cMax.value) : null, p_expires: exp, p_note: cNote.value.trim(), p_active: true });
+  err.innerHTML = error ? esc(error.message) : '<span class="ok">Cupom salvo ✓</span>';
+  if (!error) { e.target.reset(); cPct.value = 10; loadAll(); }
+});
+async function toggleCoupon(code) {
+  const c = COUPONS.find(x => x.code === code); if (!c) return;
+  const { error } = await sb.rpc("admin_coupon_save", { p_code: c.code, p_percent: c.percent, p_max_uses: c.max_uses, p_expires: c.expires_at, p_note: c.note, p_active: !c.active });
+  if (error) return alert(error.message);
+  loadAll();
+}
+async function deleteCoupon(code) {
+  if (!confirm(`Apagar o cupom ${code}? Se ele já foi usado, ele só será desligado (o histórico de vendas fica).`)) return;
+  const { error } = await sb.rpc("admin_coupon_delete", { p_code: code });
+  if (error) return alert(error.message);
+  loadAll();
+}
 
 function fillSettings() {
   sKey.value = SETTINGS.pix_key || ""; sName.value = SETTINGS.pix_name || ""; sCity.value = SETTINGS.pix_city || ""; sWhats.value = SETTINGS.whatsapp || "";
