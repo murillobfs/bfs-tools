@@ -86,7 +86,8 @@
       <h1 style="margin-top:16px">Mais FPS. Menos travadas.<br><span class="grad-text">Um clique.</span></h1>
       <p class="lead">O BFS TOOLS deixa seu PC leve e no máximo para jogar. Ele mostra o que está custando desempenho e corrige com segurança. Ao desligar, tudo volta como estava.</p>
       <a class="btn primary" href="#planos">Ver planos</a>
-      <a class="btn" href="#recursos" style="margin-left:8px">Conhecer o app</a>
+      <a class="btn" href="#" onclick="event.preventDefault(); baixar(this)" style="margin-left:8px">Testar grátis por 3 dias</a>
+      <p class="faint" style="font-size:14px;margin:12px 0 0">Baixe, abra e clique em <b>Testar grátis</b>. Sem cartão e sem cadastro.</p>
       <div class="trust">
         <span>Licença liberada após o Pix</span>
         <span>Seguro com anticheat</span>
@@ -194,6 +195,9 @@
         <label for="ckPass">Crie uma senha para a sua conta (mín. 8 caracteres)</label>
         <input id="ckPass" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
         <p class="faint" style="font-size:13px;margin:6px 0 0">Com ela você entra em <b>Minha conta</b> para ver sua licença, os dias que faltam e baixar o app. Já tem conta? Use a mesma senha.</p>
+        <label for="ckCoupon">Cupom de desconto (opcional)</label>
+        <div class="copyrow" style="margin-top:0"><input id="ckCoupon" maxlength="20" autocomplete="off" placeholder="EX.: BFS10" style="text-transform:uppercase"><button type="button" class="btn small" id="ckCouponBtn">Aplicar</button></div>
+        <div class="faint" id="ckCouponMsg" style="font-size:13px;margin-top:6px"></div>
         <div class="error" id="ckError"></div>
         <button class="btn primary" type="submit" style="width:100%;margin-top:6px" id="ckSubmit">Gerar Pix</button>
       </form>
@@ -265,7 +269,7 @@ function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;
 async function load() {
   try {
     [PLANS, [SETTINGS = {}]] = await Promise.all([
-      select("plans", "select=id,name,days,price_cents,sort&active=eq.true&order=sort"),
+      select("plans", "select=id,name,days,price_cents,discount_pct,sort&active=eq.true&order=sort"),
       select("settings", "select=pix_key,pix_name,pix_city,whatsapp&id=eq.1"),
     ]);
     renderPlans();
@@ -284,8 +288,9 @@ function renderPlans() {
   const months = { 30: 1, 90: 3, 365: 12 };
   document.getElementById("plans").innerHTML = PLANS.map(p => {
     const m = months[p.days] || Math.round(p.days / 30);
-    const full = C.monthlyCents * m;
-    const off = m > 1 && full > p.price_cents ? Math.round((1 - p.price_cents / full) * 100) : 0;
+    const monthly = (PLANS.find(x => x.id === "mensal") || {}).price_cents || C.monthlyCents;
+    const full = monthly * m;
+    const off = m > 1 && full > p.price_cents ? (p.discount_pct || Math.round((1 - p.price_cents / full) * 100)) : 0;
     const best = p.id === "anual";
     return `<div class="card plan ${best ? "best" : ""}">
       ${off ? `<span class="tag">${off}% OFF</span>` : ""}
@@ -304,13 +309,44 @@ function openCheckout(id) {
   if (!selectedPlan) return;
   document.getElementById("ckPlanLabel").textContent = "Plano " + selectedPlan.name;
   document.getElementById("ckTitle").textContent = "Finalizar compra";
-  document.getElementById("ckPrice").textContent = `${brl(selectedPlan.price_cents)} · ${selectedPlan.days} dias de acesso`;
+  COUPON = null;
+  document.getElementById("ckCoupon").value = "";
+  document.getElementById("ckCouponMsg").textContent = "";
+  showCheckoutPrice();
   document.getElementById("ckError").textContent = "";
   document.getElementById("stepForm").style.display = "";
   document.getElementById("stepPix").style.display = "none";
   document.getElementById("checkout").classList.add("open");
+  if (URL_COUPON) { document.getElementById("ckCoupon").value = URL_COUPON.toUpperCase(); applyCoupon(); }
   document.getElementById("ckName").focus();
 }
+// ---- cupom de desconto
+let COUPON = null;
+function showCheckoutPrice() {
+  const p = selectedPlan; if (!p) return;
+  const el = document.getElementById("ckPrice");
+  if (COUPON) {
+    const final = p.price_cents - Math.round(p.price_cents * COUPON.percent / 100);
+    el.innerHTML = `<s class="faint">${brl(p.price_cents)}</s> <b style="color:var(--fg)">${brl(final)}</b> · ${p.days} dias de acesso <span class="pill ok">${esc(COUPON.code)} −${COUPON.percent}%</span>`;
+  } else el.textContent = `${brl(p.price_cents)} · ${p.days} dias de acesso`;
+}
+async function applyCoupon() {
+  const code = document.getElementById("ckCoupon").value.trim().toUpperCase();
+  const msg = document.getElementById("ckCouponMsg");
+  if (!code) { COUPON = null; msg.textContent = ""; showCheckoutPrice(); return; }
+  msg.textContent = "Conferindo…";
+  try {
+    const r = await rpc("coupon_check", { p_code: code });
+    if (r && r.ok) { COUPON = { code: r.code, percent: r.percent }; msg.innerHTML = `<span class="ok">✓ Cupom ${esc(r.code)} aplicado: ${r.percent}% de desconto.</span>`; }
+    else { COUPON = null; msg.innerHTML = `<span class="error" style="margin:0">Cupom inválido ou expirado.</span>`; }
+  } catch (e) { COUPON = null; msg.textContent = e.message; }
+  showCheckoutPrice();
+}
+document.getElementById("ckCouponBtn").onclick = applyCoupon;
+document.getElementById("ckCoupon").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); applyCoupon(); } });
+// Link com cupom: ...?cupom=CODIGO já aplica no checkout.
+const URL_COUPON = new URLSearchParams(location.search).get("cupom");
+
 function closeCheckout() {
   document.getElementById("checkout").classList.remove("open");
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
@@ -327,6 +363,7 @@ document.getElementById("ckForm").addEventListener("submit", async (ev) => {
       p_email: document.getElementById("ckEmail").value,
       p_whatsapp: document.getElementById("ckWhats").value,
       p_password: document.getElementById("ckPass").value,
+      p_coupon: COUPON ? COUPON.code : null,
     });
     if (o.error) { err.textContent = o.error; return; }
     document.getElementById("ckPass").value = "";
