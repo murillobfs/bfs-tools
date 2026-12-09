@@ -315,7 +315,7 @@ document.getElementById("ckForm").addEventListener("submit", async (ev) => {
 
 function showPix(o, orderUrl) {
   const payload = buildPixPayload({ key: SETTINGS.pix_key, name: SETTINGS.pix_name, city: SETTINGS.pix_city, amountCents: o.amount_cents, txid: o.code });
-  const w = whatsLink(`Olá! Paguei o pedido ${o.code} do BFS TOOLS (${o.plan}, ${brl(o.amount_cents)}). Segue o comprovante.`);
+  const w = whatsLink(`Olá! Já paguei o pedido *${o.code}* do BFS TOOLS (plano ${o.plan}, ${brl(o.amount_cents)}). Segue o comprovante do Pix:`);
   const el = document.getElementById("stepPix");
   el.innerHTML = `
     <div class="label">Pedido ${esc(o.code)} · ${esc(o.plan)}</div>
@@ -326,9 +326,12 @@ function showPix(o, orderUrl) {
       <div>
         <p class="muted" style="margin:0">Abra o app do seu banco, escolha <b>Pix › Ler QR Code</b> ou <b>Pix Copia e Cola</b>.</p>
         <div class="copyrow"><input id="pixCode" readonly value="${esc(payload)}"><button class="btn small" id="copyPix">Copiar</button></div>
-        ${w ? `<a class="btn small" style="margin-top:12px" href="${esc(w)}" target="_blank" rel="noopener">Enviar comprovante no WhatsApp</a>` : ""}
       </div>
     </div>
+    ${w ? `<div class="card" style="margin-top:18px;padding:18px;text-align:center">
+      <p style="margin:0 0 10px"><b>Pagou?</b> <span class="muted">Clique abaixo e envie o comprovante pelo WhatsApp. A mensagem com o número do seu pedido já vai pronta.</span></p>
+      <a class="btn primary" style="font-size:17px;padding:14px 28px" href="${esc(w)}" target="_blank" rel="noopener">✓ Já paguei · enviar comprovante</a>
+    </div>` : ""}
     <div class="card" style="margin-top:18px;padding:16px;background:var(--panel)">
       <div id="orderState"><b>Aguardando confirmação do pagamento…</b><br><span class="muted" style="font-size:14px">Esta página atualiza sozinha. Assim que confirmarmos, sua licença aparece aqui.</span></div>
     </div>
