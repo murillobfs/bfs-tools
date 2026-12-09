@@ -184,7 +184,7 @@
 const C = window.BFS_CONFIG;
 let PLANS = [], SETTINGS = {}, selectedPlan = null, pollTimer = null;
 document.getElementById("year").textContent = new Date().getFullYear();
-document.getElementById("footerDownload").href = C.downloadUrl;
+document.getElementById("footerDownload").onclick = (e) => { e.preventDefault(); baixar(e.currentTarget); };
 
 async function rpc(fn, args) {
   const r = await fetch(`${C.supabaseUrl}/rest/v1/rpc/${fn}`, {
@@ -205,6 +205,36 @@ function whatsLink(text) {
   const n = (SETTINGS.whatsapp || "").replace(/\D/g, "");
   return n ? `https://wa.me/${n.startsWith("55") ? n : "55" + n}?text=${encodeURIComponent(text)}` : null;
 }
+// Download direto do arquivo mais recente (o cliente não sai do site).
+async function latestZip() {
+  const r = await fetch(`https://api.github.com/repos/${C.repo}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
+  if (!r.ok) throw new Error("indisponível");
+  const j = await r.json();
+  const a = (j.assets || []).find(x => /^BFSTOOLS.*\.zip$/i.test(x.name));
+  if (!a) throw new Error("sem arquivo");
+  return { url: a.browser_download_url, version: j.tag_name, mb: Math.round(a.size / 1048576) };
+}
+function toast(msg) {
+  let t = document.getElementById("toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card);border:1px solid var(--cyan);color:var(--fg);padding:12px 18px;border-radius:12px;z-index:99;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:92vw"; document.body.appendChild(t); }
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 7000);
+}
+async function baixar(btn) {
+  const old = btn ? btn.textContent : "";
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = "Preparando download…"; }
+    const z = await latestZip();
+    window.location.href = z.url;
+    toast(`Download iniciado: BFS TOOLS ${z.version} (${z.mb} MB). Extraia o .zip e abra o BFSTOOLS.exe.`);
+    if (btn) btn.textContent = "✓ Download iniciado";
+  } catch {
+    toast("Não foi possível iniciar o download agora. Tente de novo em alguns segundos.");
+    if (btn) btn.textContent = old;
+  } finally {
+    if (btn) setTimeout(() => { btn.disabled = false; btn.textContent = old; }, 6000);
+  }
+}
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
 async function load() {
@@ -218,6 +248,7 @@ async function load() {
     if (w) document.getElementById("footerWhats").href = w; else document.getElementById("footerWhats").style.display = "none";
     const q = new URLSearchParams(location.search);
     if (q.get("pedido") && q.get("codigo")) showOrder(q.get("pedido"), q.get("codigo"));
+    if (q.get("baixar")) baixar();
   } catch (e) {
     document.getElementById("plans").innerHTML = `<div class="card"><p class="error">${esc(e.message)}</p></div>`;
   }
@@ -332,8 +363,9 @@ function showPaid(s) {
   document.getElementById("orderState").innerHTML = `
     <b class="ok">✓ Pagamento confirmado! Sua licença ${esc(s.plan)}:</b>
     <div class="keybox" style="margin:12px 0">${esc(s.license_key)}</div>
+    <button class="btn primary" style="width:100%;margin:0 0 14px;padding:15px" onclick="baixar(this)">⬇ Baixar BFS TOOLS</button>
     <ol class="muted" style="margin:0;padding-left:20px;font-size:15px">
-      <li><a href="${esc(C.downloadUrl)}" target="_blank" rel="noopener">Baixe o BFS TOOLS</a>, extraia o .zip e abra o <b>BFSTOOLS.exe</b>.</li>
+      <li>Clique em <b>Baixar BFS TOOLS</b>, extraia o .zip e abra o <b>BFSTOOLS.exe</b>.</li>
       <li>Cole a chave acima na tela de ativação.</li>
       <li>O prazo começa a contar quando você ativar.</li>
     </ol>`;
