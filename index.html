@@ -235,7 +235,7 @@ async function latestZip() {
   const r = await fetch(`https://api.github.com/repos/${C.repo}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
   if (!r.ok) throw new Error("indisponível");
   const j = await r.json();
-  const a = (j.assets || []).find(x => /^BFSTOOLS.*\.zip$/i.test(x.name));
+  const a = (j.assets || []).find(x => /^Instalar-BFS-TOOLS.*\.exe$/i.test(x.name)) || (j.assets || []).find(x => /^BFSTOOLS.*\.zip$/i.test(x.name));
   if (!a) throw new Error("sem arquivo");
   return { url: a.browser_download_url, version: j.tag_name, mb: Math.round(a.size / 1048576) };
 }
@@ -251,7 +251,7 @@ async function baixar(btn) {
     if (btn) { btn.disabled = true; btn.textContent = "Preparando download…"; }
     const z = await latestZip();
     window.location.href = z.url;
-    toast(`Download iniciado: BFS TOOLS ${z.version} (${z.mb} MB). Extraia o .zip e abra o BFSTOOLS.exe.`);
+    toast(`Download iniciado: BFS TOOLS ${z.version} (${z.mb} MB). Abra o arquivo baixado e clique em Sim para instalar.`);
     if (btn) btn.textContent = "✓ Download iniciado";
   } catch {
     toast("Não foi possível iniciar o download agora. Tente de novo em alguns segundos.");
@@ -398,7 +398,7 @@ function showPaid(s) {
     <div class="keybox" style="margin:12px 0">${esc(s.license_key)}</div>
     <button class="btn primary" style="width:100%;margin:0 0 14px;padding:15px" onclick="baixar(this)">⬇ Baixar BFS TOOLS</button>
     <ol class="muted" style="margin:0;padding-left:20px;font-size:15px">
-      <li>Clique em <b>Baixar BFS TOOLS</b>, extraia o .zip e abra o <b>BFSTOOLS.exe</b>.</li>
+      <li>Clique em <b>Baixar BFS TOOLS</b> e abra o arquivo <b>Instalar-BFS-TOOLS.exe</b>. Clique em <b>Sim</b> para instalar: ele cria o atalho na área de trabalho.</li>
       <li>Se o Windows mostrar <b>"O Windows protegeu o computador"</b>, clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>. É normal em apps novos.</li>
       <li>Cole a chave acima na tela de ativação.</li>
       <li>O prazo começa a contar quando você ativar.</li>
