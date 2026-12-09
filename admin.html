@@ -53,6 +53,7 @@
     <div class="tabs">
       <button class="tab on" data-tab="orders">Pedidos</button>
       <button class="tab" data-tab="licenses">Licenças</button>
+      <button class="tab" data-tab="customers">Clientes</button>
       <button class="tab" data-tab="new">Nova licença / patrocínio</button>
       <button class="tab" data-tab="settings">Configurações</button>
     </div>
@@ -77,6 +78,15 @@
           <button class="btn small" onclick="loadAll()">Atualizar</button>
         </div>
         <div class="scroll"><table><thead><tr><th>Titular</th><th>Tipo</th><th>Chave</th><th>PC</th><th>Validade</th><th>Status</th><th></th></tr></thead><tbody id="licBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section data-panel="customers" style="display:none">
+      <div class="card">
+        <h3>Clientes com conta no site</h3>
+        <p class="muted" style="margin:6px 0 12px;font-size:14px">Cliente esqueceu a senha? Clique em <b>Nova senha</b> e mande para ele pelo WhatsApp. Ele pode trocar depois em Minha conta.</p>
+        <input id="custSearch" placeholder="Buscar por nome ou e-mail" style="max-width:360px">
+        <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Desde</th><th>Último acesso</th><th></th></tr></thead><tbody id="custBody"></tbody></table></div>
       </div>
     </section>
 
@@ -133,7 +143,7 @@
 <script>
 const C = window.BFS_CONFIG;
 const sb = supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: true } });
-let ORDERS = [], LICENSES = [], PLANS = [], SETTINGS = {};
+let ORDERS = [], LICENSES = [], PLANS = [], SETTINGS = {}, CUSTOMERS = [];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dt = d => d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
 const day = d => d ? new Date(d).toLocaleDateString("pt-BR") : "—";
@@ -168,15 +178,16 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
 });
 
 async function loadAll() {
-  const [o, l, p, s] = await Promise.all([
+  const [o, l, p, s, cu] = await Promise.all([
     sb.from("orders").select("*").order("created_at", { ascending: false }).limit(500),
     sb.from("licenses").select("*").order("created_at", { ascending: false }).limit(1000),
     sb.from("plans").select("*").order("sort"),
     sb.from("settings").select("*").eq("id", 1).single(),
+    sb.from("customers").select("id,email,name,whatsapp,created_at,last_login").order("created_at", { ascending: false }).limit(2000),
   ]);
   if (o.error || l.error) { alert("Sessão expirada ou sem permissão. Entre de novo."); return logout(); }
-  ORDERS = o.data; LICENSES = l.data; PLANS = p.data || []; SETTINGS = s.data || {};
-  renderStats(); renderOrders(); renderLicenses(); fillSettings();
+  ORDERS = o.data; LICENSES = l.data; PLANS = p.data || []; SETTINGS = s.data || {}; CUSTOMERS = cu.data || [];
+  renderStats(); renderOrders(); renderLicenses(); renderCustomers(); fillSettings();
 }
 
 function renderStats() {
@@ -227,7 +238,7 @@ async function cancelOrder(id) {
   loadAll();
 }
 function deliveryText(name, key, planLabel) {
-  return `Olá, ${name.split(" ")[0]}! Seu pagamento do BFS TOOLS foi confirmado ✅\n\nSua licença (${planLabel}):\n${key}\n\n1) Baixe: ${C.downloadUrl}\n2) Abra o BFSTOOLS.exe e cole a chave na tela de ativação.\nO prazo começa a contar quando você ativar. Bom jogo!`;
+  return `Olá, ${name.split(" ")[0]}! Seu pagamento do BFS TOOLS foi confirmado ✅\n\nSua licença (${planLabel}):\n${key}\n\n1) Baixe: ${C.downloadUrl}\n2) Abra o BFSTOOLS.exe e cole a chave na tela de ativação.\nO prazo começa a contar quando você ativar.\n\nSua licença, os dias restantes e o download ficam sempre em Minha conta: ${C.accountUrl}\nBom jogo!`;
 }
 function waLink(phone, text) {
   let n = String(phone || "").replace(/\D/g, "");
@@ -255,6 +266,28 @@ function openKeyModal(title, name, key, text, phone) {
   document.getElementById("copyMsg").onclick = () => navigator.clipboard.writeText(text).then(() => document.getElementById("copyMsg").textContent = "Copiado ✓");
   document.getElementById("copyKey").onclick = () => navigator.clipboard.writeText(key).then(() => document.getElementById("copyKey").textContent = "Copiado ✓");
   document.getElementById("keyModal").classList.add("open");
+}
+
+function renderCustomers() {
+  const q = (document.getElementById("custSearch").value || "").toLowerCase().trim();
+  const list = CUSTOMERS.filter(c => !q || c.email.includes(q) || (c.name || "").toLowerCase().includes(q));
+  document.getElementById("custBody").innerHTML = list.length ? list.map(c => `
+    <tr>
+      <td>${esc(c.name)}<div class="sub">${esc(c.email)}</div></td>
+      <td>${esc(c.whatsapp || "—")}</td>
+      <td>${day(c.created_at)}</td>
+      <td>${dt(c.last_login)}</td>
+      <td><div class="actions"><button class="btn small" onclick="resetCustomer('${esc(c.id)}')">Nova senha</button></div></td>
+    </tr>`).join("") : `<tr><td colspan="5" class="muted">Nenhum cliente.</td></tr>`;
+}
+document.getElementById("custSearch").oninput = renderCustomers;
+async function resetCustomer(id) {
+  const c = CUSTOMERS.find(x => x.id === id);
+  if (!confirm(`Gerar uma senha nova para ${c.name} (${c.email})?\n\nA senha antiga para de funcionar.`)) return;
+  const { data: pass, error } = await sb.rpc("admin_reset_customer_password", { p_email: c.email });
+  if (error) return alert(error.message);
+  const text = `Olá, ${(c.name || "").split(" ")[0]}! Sua nova senha do BFS TOOLS é:\n${pass}\n\nEntre em ${C.accountUrl} com o e-mail ${c.email}. Depois você pode trocar a senha em Minha conta.`;
+  openKeyModal("Nova senha do cliente", c.name, pass, text, c.whatsapp);
 }
 
 function licState(l) {
