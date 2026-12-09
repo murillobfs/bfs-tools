@@ -6,6 +6,11 @@
 <title>BFS TOOLS · Mais FPS, menos travadas</title>
 <meta name="description" content="BFS TOOLS deixa seu PC mais leve e pronto para jogar: FPS Boost, saúde do PC, limpeza, drivers e overclock. Compatível com anticheat.">
 <link rel="icon" type="image/svg+xml" href="logo.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BFS TOOLS · Mais FPS, menos travadas">
+<meta property="og:description" content="Deixe seu PC leve e no máximo para jogar. Modo Jogo, Saúde do PC, limpeza e drivers. Seguro com anticheat. Pagamento por Pix.">
+<meta property="og:url" content="https://murillobfs.github.io/bfs-tools/">
+<meta name="theme-color" content="#050817">
 <link rel="stylesheet" href="style.css">
 <style>
   header.top { position: sticky; top: 0; z-index: 10; background: rgba(5, 8, 23, .85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
@@ -46,7 +51,13 @@
   .pixbox { display: grid; grid-template-columns: 210px 1fr; gap: 18px; align-items: start; margin-top: 16px; }
   .copyrow { display: flex; gap: 8px; margin-top: 8px; }
   .copyrow input { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+  .trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin: 34px auto 0; color: var(--muted); font-size: 14px; }
+  .trust span::before { content: "✓ "; color: var(--cyan); font-weight: 700; }
+  .wa-float { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: none; align-items: center; gap: 8px; background: #22c55e; color: #04110a;
+    font-weight: 700; padding: 12px 16px; border-radius: 99px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); text-decoration: none; }
+  .wa-float:hover { text-decoration: none; filter: brightness(1.08); }
   @media (max-width: 860px) {
+    .wa-float .t { display: none; }
     .features, .plans, .steps { grid-template-columns: 1fr; }
     nav a.hide-m { display: none; }
     .pixbox { grid-template-columns: 1fr; }
@@ -76,7 +87,13 @@
       <p class="lead">O BFS TOOLS deixa seu PC leve e no máximo para jogar. Ele mostra o que está custando desempenho e corrige com segurança. Ao desligar, tudo volta como estava.</p>
       <a class="btn primary" href="#planos">Ver planos</a>
       <a class="btn" href="#recursos" style="margin-left:8px">Conhecer o app</a>
-      
+      <div class="trust">
+        <span>Licença liberada após o Pix</span>
+        <span>Seguro com anticheat</span>
+        <span>Tudo reversível</span>
+        <span>Suporte no WhatsApp</span>
+        <span>Windows 10 e 11 (64 bits)</span>
+      </div>
     </div>
   </div>
 
@@ -156,6 +173,8 @@
     <span><a href="#" id="footerWhats" target="_blank" rel="noopener">Suporte pelo WhatsApp</a> · <a href="conta.html">Minha conta</a> · <a id="footerDownload" href="#" target="_blank" rel="noopener">Baixar o app</a></span>
   </div>
 </footer>
+
+<a class="wa-float" id="waFloat" href="#" target="_blank" rel="noopener" aria-label="Falar no WhatsApp">💬 <span class="t">Dúvidas? Fale no WhatsApp</span></a>
 
 <!-- Checkout -->
 <div class="modal-bg" id="checkout">
@@ -252,6 +271,7 @@ async function load() {
     renderPlans();
     const w = whatsLink("Olá! Tenho uma dúvida sobre o BFS TOOLS.");
     if (w) document.getElementById("footerWhats").href = w; else document.getElementById("footerWhats").style.display = "none";
+    if (w) { const f = document.getElementById("waFloat"); f.href = w; f.style.display = "inline-flex"; }
     const q = new URLSearchParams(location.search);
     if (q.get("pedido") && q.get("codigo")) showOrder(q.get("pedido"), q.get("codigo"));
     if (q.get("baixar")) baixar();
