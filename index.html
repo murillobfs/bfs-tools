@@ -10,6 +10,10 @@
 <meta property="og:title" content="BFS TOOLS · Mais FPS, menos travadas">
 <meta property="og:description" content="Deixe seu PC leve e no máximo para jogar. Modo Jogo, Saúde do PC, limpeza e drivers. Seguro com anticheat. Pagamento por Pix.">
 <meta property="og:url" content="https://murillobfs.github.io/bfs-tools/">
+<meta property="og:image" content="https://murillobfs.github.io/bfs-tools/prints/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#050817">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -25,6 +29,19 @@
     background: radial-gradient(600px 260px at 50% 30%, rgba(8, 187, 245, .18), transparent 70%), radial-gradient(500px 240px at 70% 50%, rgba(122, 53, 242, .16), transparent 70%); }
   .hero p.lead { font-size: 19px; color: var(--muted); max-width: 680px; margin: 18px auto 30px; }
   .hero .shot { margin: 46px auto 0; max-width: 980px; border-radius: 16px; border: 1px solid var(--line2); box-shadow: 0 30px 80px rgba(8, 187, 245, .12); overflow: hidden; }
+  .hero .shot { cursor: zoom-in; }
+  .hero .shot img { display: block; width: 100%; height: auto; }
+  .gal-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 26px 0 18px; }
+  .gal-tabs button { padding: 9px 16px; border-radius: 99px; border: 1px solid var(--line2); background: transparent; color: var(--muted); cursor: pointer; font-weight: 600; font-family: inherit; font-size: 14.5px; }
+  .gal-tabs button.on { background: var(--grad); color: #050817; border-color: var(--cyan); }
+  .gal-view { display: grid; grid-template-columns: 1fr 300px; gap: 22px; align-items: center; }
+  .gal-view .frame { border-radius: 14px; border: 1px solid var(--line2); overflow: hidden; box-shadow: 0 24px 70px rgba(8, 187, 245, .10); cursor: zoom-in; background: var(--card); }
+  .gal-view .frame img { display: block; width: 100%; height: auto; transition: opacity .18s; }
+  .gal-view .frame.square { max-width: 520px; margin: 0 auto; }
+  .gal-view h3 { font-size: 22px; }
+  .gal-view p { color: var(--muted); margin: 8px 0 0; }
+  #lightbox { position: fixed; inset: 0; background: rgba(3, 5, 15, .92); display: none; align-items: center; justify-content: center; z-index: 100; padding: 24px; cursor: zoom-out; }
+  #lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; }
   section { padding: 70px 0; }
   .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 34px; }
   .feature .ic { font-size: 26px; margin-bottom: 8px; }
@@ -56,6 +73,7 @@
   .wa-float { position: fixed; right: 18px; bottom: 18px; z-index: 40; display: none; align-items: center; gap: 8px; background: #22c55e; color: #04110a;
     font-weight: 700; padding: 12px 16px; border-radius: 99px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); text-decoration: none; }
   .wa-float:hover { text-decoration: none; filter: brightness(1.08); }
+  @media (max-width: 860px) { .gal-view { grid-template-columns: 1fr; } }
   @media (max-width: 860px) {
     .wa-float .t { display: none; }
     .features, .plans, .steps { grid-template-columns: 1fr; }
@@ -70,6 +88,7 @@
   <div class="wrap">
     <a class="brand" href="#"><img src="logo.svg" alt=""><span><b>BFS</b> TOOLS</span></a>
     <nav>
+      <a class="hide-m" href="#telas">Telas</a>
       <a class="hide-m" href="#recursos">Recursos</a>
       <a class="hide-m" href="#como">Como funciona</a>
       <a class="hide-m" href="#duvidas">Dúvidas</a>
@@ -95,8 +114,23 @@
         <span>Suporte no WhatsApp</span>
         <span>Windows 10 e 11 (64 bits)</span>
       </div>
+      <div class="shot"><img src="prints/bfs-inicio.webp" width="1600" height="1000" alt="Tela inicial do BFS TOOLS com a nota da Saúde do PC e o botão Otimizar meu PC" fetchpriority="high"></div>
     </div>
   </div>
+
+  <section id="telas" style="padding-top:40px">
+    <div class="wrap">
+      <div class="label" style="text-align:center">Por dentro do app</div>
+      <h2 style="margin-top:6px;text-align:center">Veja como é o BFS TOOLS</h2>
+      <p class="muted" style="text-align:center;margin:10px auto 0;max-width:640px">Prints reais, tirados num notebook gamer comum (i5 + RTX 3050).</p>
+      <div class="gal-tabs" id="galTabs"></div>
+      <div class="gal-view">
+        <div class="frame" id="galFrame"><img id="galImg" src="prints/bfs-inicio.webp" width="1600" height="1000" alt="" loading="lazy"></div>
+        <div><h3 id="galTitle"></h3><p id="galText"></p></div>
+      </div>
+    </div>
+  </section>
+  <div id="lightbox" onclick="this.style.display='none'"><img id="lbImg" alt=""></div>
 
   <section id="recursos">
     <div class="wrap">
@@ -121,6 +155,7 @@
         <div class="card feature"><div class="ic">🌐</div><h3>Teste de internet</h3><p>Ping e estabilidade da conexão para jogar online.</p></div>
         <div class="card feature"><div class="ic">🛡️</div><h3>Seguro com anticheat</h3><p>Não mexe nos jogos. Feito para FACEIT, Gamers Club, VALORANT, LoL e CoD.</p></div>
         <div class="card feature"><div class="ic">↩️</div><h3>Tudo reversível</h3><p>Ponto de restauração automático e botão para desfazer qualquer ajuste.</p></div>
+        <div class="card feature"><div class="ic">📸</div><h3>Compartilhe o resultado</h3><p>Gera uma imagem com a nota do seu PC antes e depois de otimizar, pronta para postar.</p></div>
         <div class="card feature"><div class="ic">🔄</div><h3>Sempre atualizado</h3><p>Quando sai versão nova, o app avisa e se atualiza sozinho.</p></div>
       </div>
     </div>
@@ -249,11 +284,45 @@ function toast(msg) {
   t.textContent = msg; t.style.display = "block";
   clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 7000);
 }
+// Galeria de prints
+const GALLERY = [
+  ["bfs-inicio", "Início", "Saúde do PC", "Uma nota de 0 a 100 mostra o que está custando desempenho. O botão Otimizar meu PC resolve o principal com um clique, e cada item tem o seu botão de corrigir."],
+  ["bfs-otimizacao", "Otimizar FPS", "FPS Boost e diagnóstico", "Liga o modo de maior desempenho para jogar e mostra cada ponto que dá para melhorar, com o ganho esperado. Ao desligar, tudo volta como estava."],
+  ["bfs-limpeza", "Limpeza", "Limpeza com segurança", "Você vê quanto espaço cada item ocupa antes de apagar. Arquivos em uso são sempre preservados."],
+  ["bfs-placa-de-video", "Placa de vídeo", "Sua placa em detalhes", "Modelo, memória, clocks, temperatura e consumo ao vivo. Ideal para conferir se está tudo funcionando como deveria."],
+  ["bfs-compartilhar", "Compartilhe", "Mostre o resultado", "Depois de otimizar, o BFS gera uma imagem com a nota do seu PC antes e depois. É só colar no Discord, WhatsApp ou Instagram."],
+];
+function showShot(i) {
+  const [file, , title, text] = GALLERY[i];
+  const img = document.getElementById("galImg"), frame = document.getElementById("galFrame");
+  img.style.opacity = 0;
+  setTimeout(() => {
+    img.src = `prints/${file}.webp`;
+    img.alt = title;
+    img.width = file === "bfs-compartilhar" ? 800 : 1600; img.height = file === "bfs-compartilhar" ? 800 : 1000;
+    frame.classList.toggle("square", file === "bfs-compartilhar");
+    img.onload = () => img.style.opacity = 1;
+    if (img.complete) img.style.opacity = 1;
+  }, 120);
+  document.getElementById("galTitle").textContent = title;
+  document.getElementById("galText").textContent = text;
+  document.querySelectorAll("#galTabs button").forEach((b, j) => b.classList.toggle("on", j === i));
+}
+document.getElementById("galTabs").innerHTML = GALLERY.map((g, i) => `<button type="button" onclick="showShot(${i})">${g[1]}</button>`).join("");
+document.getElementById("galFrame").onclick = () => {
+  document.getElementById("lbImg").src = document.getElementById("galImg").src;
+  document.getElementById("lightbox").style.display = "flex";
+};
+document.querySelector(".hero .shot").onclick = () => { document.getElementById("lbImg").src = "prints/bfs-inicio.webp"; document.getElementById("lightbox").style.display = "flex"; };
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.getElementById("lightbox").style.display = "none"; });
+showShot(0);
+
 async function baixar(btn) {
   const old = btn ? btn.textContent : "";
   try {
     if (btn) { btn.disabled = true; btn.textContent = "Preparando download…"; }
     const z = await latestZip();
+    if (window.bfsTrack) bfsTrack("download");
     window.location.href = z.url;
     toast(`Download iniciado: BFS TOOLS ${z.version} (${z.mb} MB). Abra o arquivo baixado e clique em Sim para instalar.`);
     if (btn) btn.textContent = "✓ Download iniciado";
@@ -367,6 +436,7 @@ document.getElementById("ckForm").addEventListener("submit", async (ev) => {
     });
     if (o.error) { err.textContent = o.error; return; }
     document.getElementById("ckPass").value = "";
+    if (window.bfsTrack) bfsTrack("checkout");
     try { localStorage.setItem("bfs-sessao", o.token); } catch { }
     const url = new URL(location.href);
     url.hash = ""; url.search = `?pedido=${o.id}&codigo=${o.code}`;
