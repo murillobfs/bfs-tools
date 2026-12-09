@@ -28,6 +28,16 @@
   .toolbar input { max-width: 320px; }
   .scroll { overflow-x: auto; }
   #login { max-width: 420px; margin: 90px auto; }
+  .vgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .vgrid .card { padding: 14px; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin: 6px 0 12px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .chart { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; align-items: end; height: 190px; }
+  .chart .d { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .chart .bars { display: flex; gap: 2px; align-items: flex-end; height: 160px; width: 100%; justify-content: center; }
+  .chart .bars b { width: 30%; max-width: 12px; border-radius: 3px 3px 0 0; min-height: 2px; }
+  .chart .lb { font-size: 11px; color: var(--faint); margin-top: 6px; }
+  @media (max-width: 760px) { .vgrid { grid-template-columns: 1fr 1fr; } .chart .lb { font-size: 9px; } }
   @media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; } .row2, .row3 { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -53,6 +63,7 @@
   <div class="wrap" style="padding-bottom:60px">
     <div class="tabs">
       <button class="tab on" data-tab="orders">Pedidos</button>
+      <button class="tab" data-tab="visits">Visitas e vendas</button>
       <button class="tab" data-tab="licenses">Licenças</button>
       <button class="tab" data-tab="customers">Clientes</button>
       <button class="tab" data-tab="new">Nova licença / patrocínio</button>
@@ -69,6 +80,29 @@
           <button class="btn small" onclick="loadAll()">Atualizar</button>
         </div>
         <div class="scroll"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Plano</th><th>Valor</th><th>Data</th><th>Status</th><th></th></tr></thead><tbody id="ordersBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section data-panel="visits" style="display:none">
+      <div class="card">
+        <div class="toolbar">
+          <h3 style="margin-right:auto">Visitas e vendas</h3>
+          <select id="visPeriod" style="max-width:160px"><option value="hoje">Hoje</option><option value="7d" selected>Últimos 7 dias</option><option value="30d">Últimos 30 dias</option></select>
+          <button class="btn small" onclick="loadVisits()">Atualizar</button>
+        </div>
+        <div class="vgrid" id="visCards"><p class="muted">Carregando…</p></div>
+        <p class="faint" id="visFunnel" style="font-size:13.5px;margin:12px 0 0"></p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Últimos 14 dias</h3>
+        <div class="legend"><span><i style="background:var(--cyan)"></i>Visitantes</span><span><i style="background:#9A65FF"></i>Downloads</span><span><i style="background:#3ddc97"></i>Vendas</span></div>
+        <div class="chart" id="visChart"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>De onde vêm os visitantes (30 dias)</h3>
+        <p class="faint" style="font-size:13px;margin:4px 0 10px">Para saber de onde veio cada venda, divulgue o link com <span class="mono">?utm_source=instagram</span> (ou tiktok, youtube…). Links de cupom aparecem como "cupom CÓDIGO".</p>
+        <div class="scroll"><table><thead><tr><th>Origem</th><th>Visitantes</th></tr></thead><tbody id="visRefs"></tbody></table></div>
+        <p class="faint" style="font-size:12.5px;margin:12px 0 0">O contador é anônimo: não guarda IP nem dados pessoais. A mesma pessoa conta uma vez a cada 30 minutos.</p>
       </div>
     </section>
 
@@ -226,7 +260,44 @@ async function loadAll() {
   if (o.error || l.error) { alert("Sessão expirada ou sem permissão. Entre de novo."); return logout(); }
   ORDERS = o.data; LICENSES = l.data; PLANS = p.data || []; SETTINGS = s.data || {}; CUSTOMERS = cu.data || []; COUPONS = cps.data || [];
   renderStats(); renderOrders(); renderLicenses(); renderCustomers(); fillSettings(); fillPrices(); renderCoupons();
+  loadVisits();
 }
+
+let VIS = null;
+async function loadVisits() {
+  const { data, error } = await sb.rpc("admin_stats");
+  if (error) { document.getElementById("visCards").innerHTML = `<p class="muted">Não foi possível carregar: ${esc(error.message)}</p>`; return; }
+  VIS = data; renderVisits();
+}
+function renderVisits() {
+  if (!VIS) return;
+  const p = (VIS.periodos || {})[document.getElementById("visPeriod").value] || {};
+  const pct = (a, b) => b > 0 ? Math.round(a * 100 / b) + "%" : "—";
+  document.getElementById("visCards").innerHTML = [
+    ["Visitantes", p.visitantes ?? 0, `${p.visitas ?? 0} visitas`],
+    ["Downloads", p.downloads ?? 0, pct(p.downloads, p.visitantes) + " dos visitantes"],
+    ["Testes grátis", p.testes ?? 0, pct(p.testes, p.downloads) + " dos downloads"],
+    ["Pedidos", p.pedidos ?? 0, "Pix gerados"],
+    ["Vendas", p.vendas ?? 0, pct(p.vendas, p.pedidos) + " dos pedidos"],
+    ["Faturamento", brl(p.receita_cents ?? 0), "pagos no período"],
+  ].map(([k, v, sub]) => `<div class="card stat"><div class="label">${k}</div><div class="v">${v}</div><div class="sub faint" style="font-size:12.5px">${sub}</div></div>`).join("");
+  document.getElementById("visFunnel").textContent = p.visitantes
+    ? `De cada 100 visitantes, ${Math.round((p.vendas || 0) * 100 / p.visitantes)} compraram no período.`
+    : "Ainda sem visitas registradas neste período. O contador começou a funcionar agora.";
+  const serie = VIS.serie || [];
+  const max = Math.max(1, ...serie.map(d => Math.max(d.visitantes, d.downloads, d.vendas)));
+  const h = n => Math.round(n * 160 / max);
+  document.getElementById("visChart").innerHTML = serie.map(d => `
+    <div class="d" title="${d.dia}: ${d.visitantes} visitantes · ${d.downloads} downloads · ${d.testes} testes · ${d.vendas} vendas">
+      <div class="bars"><b style="height:${h(d.visitantes)}px;background:var(--cyan)"></b><b style="height:${h(d.downloads)}px;background:#9A65FF"></b><b style="height:${h(d.vendas)}px;background:#3ddc97"></b></div>
+      <div class="lb">${d.dia}</div>
+    </div>`).join("");
+  const refs = VIS.origens || [];
+  document.getElementById("visRefs").innerHTML = refs.length
+    ? refs.map(r => `<tr><td>${esc(r.origem)}</td><td>${r.visitantes}</td></tr>`).join("")
+    : `<tr><td colspan="2" class="muted">Ainda sem dados.</td></tr>`;
+}
+document.getElementById("visPeriod").onchange = renderVisits;
 
 function renderStats() {
   const now = new Date(), month = new Date(now.getFullYear(), now.getMonth(), 1);
