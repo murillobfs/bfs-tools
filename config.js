@@ -7,6 +7,8 @@ window.BFS_CONFIG = {
   repo: "murillobfs/bfs-tools",
   // Link enviado ao cliente: abre o site e já começa o download
   downloadUrl: "https://murillobfs.github.io/bfs-tools/?baixar=1",
+  // Área do cliente (login, licença, dias restantes, download)
+  accountUrl: "https://murillobfs.github.io/bfs-tools/conta.html",
   // Preço do mensal, para mostrar o valor cheio riscado nos planos com desconto
   monthlyCents: 1199,
 };
