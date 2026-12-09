@@ -62,6 +62,7 @@
       <a class="hide-m" href="#recursos">Recursos</a>
       <a class="hide-m" href="#como">Como funciona</a>
       <a class="hide-m" href="#duvidas">Dúvidas</a>
+      <a href="conta.html">Minha conta</a>
       <a class="btn small primary" href="#planos" style="margin-left:22px">Assinar</a>
     </nav>
   </div>
@@ -140,6 +141,8 @@
       <details><summary>O BFS pode me dar ban em jogos competitivos?</summary><p>O BFS não abre, não lê e não altera o processo dos jogos. Ele só muda configurações do Windows e do driver de vídeo, as mesmas que você mudaria à mão. Nenhum programa pode garantir que um anticheat nunca vai implicar com nada, mas o BFS foi feito para ficar do lado seguro.</p></details>
       <details><summary>Em quantos PCs posso usar?</summary><p>Cada licença vale para 1 PC. Se trocar de computador ou formatar, fale com o suporte que liberamos a troca.</p></details>
       <details><summary>Quando o prazo começa a contar?</summary><p>No momento em que você ativa a licença no app, não na compra.</p></details>
+      <details><summary>Como eu renovo?</summary><p>Compre de novo usando o mesmo e-mail e senha. Os dias são somados na mesma licença, então você não precisa trocar nada no app. Em <a href="conta.html">Minha conta</a> você vê quantos dias faltam.</p></details>
+      <details><summary>Perdi a licença ou desinstalei o app. E agora?</summary><p>Entre em <a href="conta.html">Minha conta</a> com seu e-mail e senha: a licença e o botão para baixar o app ficam sempre lá.</p></details>
       <details><summary>O que acontece quando a licença vence?</summary><p>O BFS desfaz as otimizações que ele aplicou e volta o Windows como estava. É só renovar para usar de novo.</p></details>
       <details><summary>Quanto tempo demora para receber a licença?</summary><p>A confirmação do Pix é feita manualmente, normalmente em poucos minutos no horário comercial. Para agilizar, envie o comprovante pelo WhatsApp.</p></details>
       <details><summary>O BFS funciona em notebook?</summary><p>Sim. Em notebooks, o Modo Jogo também força a placa de vídeo dedicada nos jogos.</p></details>
@@ -150,7 +153,7 @@
 <footer>
   <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px">
     <span>© <span id="year"></span> BFS TOOLS · murillo.bfs</span>
-    <span><a href="#" id="footerWhats" target="_blank" rel="noopener">Suporte pelo WhatsApp</a> · <a id="footerDownload" href="#" target="_blank" rel="noopener">Baixar o app</a></span>
+    <span><a href="#" id="footerWhats" target="_blank" rel="noopener">Suporte pelo WhatsApp</a> · <a href="conta.html">Minha conta</a> · <a id="footerDownload" href="#" target="_blank" rel="noopener">Baixar o app</a></span>
   </div>
 </footer>
 
@@ -169,6 +172,9 @@
         <input id="ckEmail" name="email" type="email" required maxlength="120" autocomplete="email">
         <label for="ckWhats">WhatsApp (com DDD)</label>
         <input id="ckWhats" name="whatsapp" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(11) 91234-5678">
+        <label for="ckPass">Crie uma senha para a sua conta (mín. 8 caracteres)</label>
+        <input id="ckPass" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+        <p class="faint" style="font-size:13px;margin:6px 0 0">Com ela você entra em <b>Minha conta</b> para ver sua licença, os dias que faltam e baixar o app. Já tem conta? Use a mesma senha.</p>
         <div class="error" id="ckError"></div>
         <button class="btn primary" type="submit" style="width:100%;margin-top:6px" id="ckSubmit">Gerar Pix</button>
       </form>
@@ -300,7 +306,11 @@ document.getElementById("ckForm").addEventListener("submit", async (ev) => {
       p_name: document.getElementById("ckName").value,
       p_email: document.getElementById("ckEmail").value,
       p_whatsapp: document.getElementById("ckWhats").value,
+      p_password: document.getElementById("ckPass").value,
     });
+    if (o.error) { err.textContent = o.error; return; }
+    document.getElementById("ckPass").value = "";
+    try { localStorage.setItem("bfs-sessao", o.token); } catch { }
     const url = new URL(location.href);
     url.hash = ""; url.search = `?pedido=${o.id}&codigo=${o.code}`;
     history.replaceState(null, "", url);
@@ -371,7 +381,9 @@ function showPaid(s) {
       <li>Clique em <b>Baixar BFS TOOLS</b>, extraia o .zip e abra o <b>BFSTOOLS.exe</b>.</li>
       <li>Cole a chave acima na tela de ativação.</li>
       <li>O prazo começa a contar quando você ativar.</li>
-    </ol>`;
+    </ol>
+    <a class="btn" style="width:100%;margin-top:14px" href="conta.html">Ir para Minha conta</a>
+    <p class="faint" style="font-size:13px;margin:8px 0 0">Sua licença, os dias que faltam e o download ficam sempre em <b>Minha conta</b>.</p>`;
 }
 
 async function showOrder(id, code) {
