@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha conta · BFS TOOLS</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+<style>
+  header.top { position: sticky; top: 0; z-index: 10; background: rgba(5, 8, 23, .85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 66px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 19px; font-weight: 700; color: var(--fg); }
+  .brand img { width: 30px; height: 30px; }
+  .brand b { color: var(--cyan); font-style: italic; }
+  main { padding: 40px 0 70px; }
+  .login { max-width: 440px; margin: 30px auto 0; }
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; margin-top: 22px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .days { font-family: var(--display); font-size: 54px; font-weight: 700; line-height: 1; }
+  .bar { height: 10px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; margin: 12px 0 6px; }
+  .bar > div { height: 100%; background: var(--grad); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .kv:last-child { border-bottom: 0; }
+  .kv span:first-child { color: var(--faint); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--faint); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="logo.svg" alt=""><span><b>BFS</b> TOOLS</span></a>
+    <nav class="row">
+      <a class="btn small" href="./#planos">Planos</a>
+      <button class="btn small hidden" id="btnLogout">Sair</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Login -->
+  <section id="vLogin" class="hidden">
+    <div class="card login">
+      <div class="label">Área do cliente</div>
+      <h2 style="font-size:28px;margin-top:4px">Entrar na minha conta</h2>
+      <p class="muted" style="margin:6px 0 4px">Use o e-mail e a senha que você criou na compra.</p>
+      <form id="fLogin">
+        <label for="lEmail">E-mail</label>
+        <input id="lEmail" type="email" required autocomplete="email" maxlength="120">
+        <label for="lPass">Senha</label>
+        <input id="lPass" type="password" required autocomplete="current-password" maxlength="72">
+        <div class="error" id="lErr"></div>
+        <button class="btn primary" style="width:100%;margin-top:4px" id="lBtn">Entrar</button>
+      </form>
+      <p class="faint" style="font-size:14px;margin:16px 0 0">Esqueceu a senha? <a href="#" id="lForgot" target="_blank" rel="noopener">Fale com o suporte no WhatsApp</a>.<br>
+        Ainda não tem conta? <a href="./#planos">Escolha um plano</a> — a conta é criada na compra.</p>
+    </div>
+  </section>
+
+  <!-- Painel -->
+  <section id="vPanel" class="hidden">
+    <div class="label">Minha conta</div>
+    <h1 style="font-size:34px;margin-top:4px" id="hello">Olá</h1>
+
+    <div class="grid">
+      <div class="card" id="licCard"></div>
+      <div class="card">
+        <div class="label">Aplicativo</div>
+        <h3 style="margin:6px 0 4px">BFS TOOLS <span id="appVer" class="pill info" style="margin-left:6px">…</span></h3>
+        <p class="muted" style="margin:0 0 16px;font-size:15px" id="appHint">Baixe e instale, ou atualize para a versão mais nova.</p>
+        <button class="btn primary" style="width:100%;padding:15px" id="btnDown">⬇ Baixar BFS TOOLS</button>
+        <ol class="muted" style="margin:16px 0 0;padding-left:20px;font-size:14px">
+          <li>Extraia o .zip e abra o <b>BFSTOOLS.exe</b>.</li>
+          <li>Já tem o app? Basta clicar em <b>Atualizar</b> quando ele avisar, ou baixar aqui e substituir a pasta.</li>
+          <li>A licença continua salva depois de atualizar.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <div class="row" style="justify-content:space-between"><h3>Meus pedidos</h3><a class="btn small" href="./#planos">Renovar / comprar</a></div>
+      <div style="overflow:auto;margin-top:10px"><table><thead><tr><th>Pedido</th><th>Plano</th><th>Valor</th><th>Data</th><th>Situação</th></tr></thead><tbody id="ordersBody"></tbody></table></div>
+    </div>
+
+    <details class="card" style="margin-top:20px">
+      <summary style="cursor:pointer;font-weight:600">Trocar senha</summary>
+      <form id="fPass" style="max-width:420px">
+        <label for="pOld">Senha atual</label><input id="pOld" type="password" required autocomplete="current-password" maxlength="72">
+        <label for="pNew">Nova senha (mínimo 8 caracteres)</label><input id="pNew" type="password" required minlength="8" autocomplete="new-password" maxlength="72">
+        <div class="error" id="pErr"></div>
+        <button class="btn" id="pBtn">Salvar nova senha</button>
+      </form>
+    </details>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script>
+const C = window.BFS_CONFIG;
+const TK = "bfs-sessao";
+let SETTINGS = {};
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function brl(c) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
+function token() { try { return localStorage.getItem(TK); } catch { return null; } }
+function setToken(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch { } }
+async function rpc(fn, args) {
+  const r = await fetch(`${C.supabaseUrl}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: C.supabaseAnonKey, Authorization: `Bearer ${C.supabaseAnonKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((data && (data.message || data.hint)) || "Não foi possível falar com o servidor.");
+  return data;
+}
+function whatsLink(text) {
+  const n = (SETTINGS.whatsapp || "").replace(/\D/g, "");
+  return n ? `https://wa.me/${n.startsWith("55") ? n : "55" + n}?text=${encodeURIComponent(text)}` : "#";
+}
+async function latestZip() {
+  const r = await fetch(`https://api.github.com/repos/${C.repo}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
+  if (!r.ok) throw new Error("indisponível");
+  const j = await r.json();
+  const a = (j.assets || []).find(x => /^BFSTOOLS.*\.zip$/i.test(x.name));
+  if (!a) throw new Error("sem arquivo");
+  return { url: a.browser_download_url, version: j.tag_name, mb: Math.round(a.size / 1048576) };
+}
+
+function show(view) { $("vLogin").classList.toggle("hidden", view !== "login"); $("vPanel").classList.toggle("hidden", view !== "panel"); $("btnLogout").classList.toggle("hidden", view !== "panel"); }
+
+$("fLogin").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("lErr").textContent = ""; $("lBtn").disabled = true; $("lBtn").textContent = "Entrando…";
+  try {
+    const r = await rpc("customer_login", { p_email: $("lEmail").value, p_password: $("lPass").value });
+    if (r.error) { $("lErr").textContent = r.error; return; }
+    setToken(r.token); $("lPass").value = "";
+    await loadPanel();
+  } catch (err) { $("lErr").textContent = err.message; }
+  finally { $("lBtn").disabled = false; $("lBtn").textContent = "Entrar"; }
+});
+
+$("btnLogout").onclick = async () => { try { await rpc("customer_logout", { p_token: token() }); } catch { } setToken(null); show("login"); };
+
+$("fPass").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("pErr").textContent = "";
+  try {
+    const r = await rpc("customer_change_password", { p_token: token(), p_old: $("pOld").value, p_new: $("pNew").value });
+    if (r.error === "sessao") { setToken(null); show("login"); return; }
+    if (r.error) { $("pErr").textContent = r.error; return; }
+    $("pOld").value = $("pNew").value = "";
+    $("pErr").innerHTML = '<span class="ok">✓ Senha alterada.</span>';
+  } catch (err) { $("pErr").textContent = err.message; }
+});
+
+function licenseHtml(l) {
+  if (!l) return `<div class="label">Minha licença</div>
+    <h3 style="margin:8px 0 6px">Nenhuma licença ainda</h3>
+    <p class="muted" style="margin:0 0 14px">Assim que o seu pagamento for confirmado, a licença aparece aqui.</p>
+    <a class="btn primary" href="./#planos">Ver planos</a>`;
+  const now = new Date(l.server_time).getTime();
+  const exp = l.expires_at ? new Date(l.expires_at).getTime() : null;
+  const left = exp ? Math.max(0, Math.ceil((exp - now) / 86400000)) : l.days;
+  const expired = exp !== null && exp <= now;
+  const revoked = l.status === "revogada";
+  const pct = Math.max(0, Math.min(100, Math.round(left / l.days * 100)));
+  const pill = revoked ? '<span class="pill bad">Bloqueada</span>' : expired ? '<span class="pill bad">Expirada</span>'
+             : !l.activated ? '<span class="pill info">Pronta para ativar</span>' : left <= 5 ? '<span class="pill warn">Acabando</span>' : '<span class="pill ok">Ativa</span>';
+  return `<div class="row" style="justify-content:space-between"><div class="label">Minha licença · ${esc(l.plan)}</div>${pill}</div>
+    <div style="margin:14px 0 4px" class="row"><span class="days">${expired ? 0 : left}</span><span class="muted" style="font-size:18px">${left === 1 ? "dia restante" : "dias restantes"}</span></div>
+    <div class="bar"><div style="width:${expired ? 0 : pct}%"></div></div>
+    <p class="faint" style="font-size:14px;margin:0 0 16px">${!l.activated ? "O prazo começa a contar quando você ativar no app." : expired ? "Renove para voltar a usar o BFS TOOLS." : "Vence em " + new Date(l.expires_at).toLocaleDateString("pt-BR") + "."}</p>
+    <div class="label">Chave da licença (copie e cole no app)</div>
+    <div class="keybox" style="margin:8px 0 10px" id="keyBox">${esc(l.key)}</div>
+    <div class="row"><button class="btn small primary" id="btnCopy">Copiar licença</button>${(expired || left <= 10) ? '<a class="btn small" href="./#planos">Renovar</a>' : ""}</div>
+    <div style="margin-top:16px">
+      <div class="kv"><span>PC ativado</span><span>${esc(l.device_name || "ainda não ativada")}</span></div>
+      <div class="kv"><span>Versão no PC</span><span>${esc(l.app_version || "—")}</span></div>
+    </div>
+    <p class="faint" style="font-size:13px;margin:12px 0 0">A licença funciona em 1 PC. Trocou de computador? Fale com o suporte.</p>`;
+}
+
+async function loadPanel() {
+  const t = token();
+  if (!t) { show("login"); return; }
+  let me;
+  try { me = await rpc("customer_me", { p_token: t }); } catch (e) { show("login"); $("lErr").textContent = e.message; return; }
+  if (!me || me.error) { setToken(null); show("login"); return; }
+  $("hello").textContent = "Olá, " + (me.name || "").split(" ")[0] + "!";
+  const lic = (me.licenses || [])[0];
+  $("licCard").innerHTML = licenseHtml(lic);
+  const cb = $("btnCopy");
+  if (cb) cb.onclick = async () => { try { await navigator.clipboard.writeText(lic.key); } catch { } cb.textContent = "Copiada ✓"; setTimeout(() => cb.textContent = "Copiar licença", 2500); };
+  const st = { pago: '<span class="pill ok">Pago</span>', pendente: '<span class="pill warn">Aguardando pagamento</span>', cancelado: '<span class="pill bad">Cancelado</span>' };
+  $("ordersBody").innerHTML = (me.orders || []).map(o => `<tr>
+      <td class="mono">${o.status === "pendente" ? `<a href="./?pedido=${encodeURIComponent(o.id)}&codigo=${encodeURIComponent(o.code)}">${esc(o.code)}</a>` : esc(o.code)}</td>
+      <td>${esc(o.plan)}</td><td>${brl(o.amount_cents)}</td><td>${new Date(o.created_at).toLocaleDateString("pt-BR")}</td><td>${st[o.status] || esc(o.status)}</td></tr>`).join("")
+    || '<tr><td colspan="5" class="muted">Nenhum pedido.</td></tr>';
+  show("panel");
+  const canDownload = lic && lic.status !== "revogada";
+  const btn = $("btnDown");
+  btn.disabled = !canDownload;
+  if (!canDownload) $("appHint").textContent = "O download libera assim que o pagamento for confirmado.";
+  try {
+    const z = await latestZip();
+    $("appVer").textContent = z.version;
+    const installed = lic && lic.app_version ? lic.app_version.replace(/^v/, "") : null;
+    const latest = z.version.replace(/^v/, "");
+    if (canDownload && installed && installed !== latest) { btn.textContent = `⬆ Atualizar para a ${z.version}`; $("appHint").textContent = `Você está na v${installed}. Tem versão nova!`; }
+    else if (canDownload && installed) { btn.textContent = "⬇ Baixar de novo"; $("appHint").textContent = "Seu app já está na versão mais nova. Baixe de novo se precisar reinstalar."; }
+    btn.onclick = () => { window.location.href = z.url; btn.textContent = "✓ Download iniciado"; };
+  } catch { $("appVer").textContent = "—"; btn.onclick = () => alert("Não foi possível iniciar o download agora. Tente de novo em instantes."); }
+}
+
+(async () => {
+  try {
+    const r = await fetch(`${C.supabaseUrl}/rest/v1/settings?select=whatsapp&id=eq.1`, { headers: { apikey: C.supabaseAnonKey, Authorization: `Bearer ${C.supabaseAnonKey}` } });
+    [SETTINGS = {}] = await r.json();
+  } catch { }
+  $("lForgot").href = whatsLink("Olá! Esqueci a senha da minha conta BFS TOOLS. Meu e-mail é: ");
+  await loadPanel();
+})();
+</script>
+</body>
+</html>
