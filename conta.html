@@ -215,7 +215,7 @@ async function loadPanel() {
     const latest = z.version.replace(/^v/, "");
     if (canDownload && installed && installed !== latest) { btn.textContent = `⬆ Atualizar para a ${z.version}`; $("appHint").textContent = `Você está na v${installed}. Tem versão nova!`; }
     else if (canDownload && installed) { btn.textContent = "⬇ Baixar de novo"; $("appHint").textContent = "Seu app já está na versão mais nova. Baixe de novo se precisar reinstalar."; }
-    btn.onclick = () => { window.location.href = z.url; btn.textContent = "✓ Download iniciado"; };
+    btn.onclick = () => { if (window.bfsTrack) bfsTrack("download"); window.location.href = z.url; btn.textContent = "✓ Download iniciado"; };
   } catch { $("appVer").textContent = "—"; btn.onclick = () => alert("Não foi possível iniciar o download agora. Tente de novo em instantes."); }
 }
 
