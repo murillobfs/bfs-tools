@@ -38,3 +38,15 @@ window.bfsTrack = function (event) {
 };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { window.bfsTrack("visita"); });
 else window.bfsTrack("visita");
+
+// Quem entrou no Painel ADM neste navegador vê o atalho "Painel ADM" no site (o painel continua exigindo login de administrador).
+(function () {
+  function show() {
+    try {
+      var admin = Object.keys(localStorage).some(function (k) { return /^sb-.*-auth-token$/.test(k); });
+      var el = document.getElementById("navAdmin");
+      if (admin && el) el.style.display = "";
+    } catch (e) { }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show); else show();
+})();
