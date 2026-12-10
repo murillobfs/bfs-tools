@@ -209,7 +209,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=34"></script>
+<script src="config.js?v=35"></script>
 <script src="pix.js?v=33"></script>
 <script>
 const C = window.BFS_CONFIG;
@@ -230,6 +230,9 @@ async function boot() {
   loadAll();
 }
 function showLogin(msg) {
+  // Entrada única: o login de administrador é feito em "Minha conta" no site.
+  location.replace("conta.html" + (msg ? "?aviso=" + encodeURIComponent(msg) : ""));
+  return;
   document.getElementById("app").style.display = "none";
   document.getElementById("login").style.display = "";
   document.getElementById("lErr").textContent = msg || "";
@@ -241,7 +244,7 @@ document.getElementById("loginForm").addEventListener("submit", async e => {
   if (error) { document.getElementById("lErr").textContent = "E-mail ou senha incorretos."; return; }
   boot();
 });
-async function logout() { await sb.auth.signOut(); showLogin(); }
+async function logout() { await sb.auth.signOut(); location.href = "./"; }
 
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
