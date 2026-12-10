@@ -49,7 +49,7 @@
     <div class="card login">
       <div class="label">Área do cliente</div>
       <h2 style="font-size:28px;margin-top:4px">Entrar na minha conta</h2>
-      <p class="muted" style="margin:6px 0 4px">Use o e-mail e a senha que você criou na compra.</p>
+      <p class="muted" style="margin:6px 0 4px">Use o e-mail e a senha que você criou na compra. Administradores entram por aqui também.</p>
       <form id="fLogin">
         <label for="lEmail">E-mail</label>
         <input id="lEmail" type="email" required autocomplete="email" maxlength="120">
@@ -60,6 +60,17 @@
       </form>
       <p class="faint" style="font-size:14px;margin:16px 0 0">Esqueceu a senha? <a href="#" id="lForgot" target="_blank" rel="noopener">Fale com o suporte no WhatsApp</a>.<br>
         Ainda não tem conta? <a href="./#planos">Escolha um plano</a> — a conta é criada na compra.</p>
+    </div>
+  </section>
+
+  <!-- Administrador sem compra própria -->
+  <section id="vAdmin" class="hidden">
+    <div class="card login" style="text-align:center">
+      <div class="label">Administrador</div>
+      <h2 style="font-size:28px;margin-top:4px" id="adminHello">Olá!</h2>
+      <p class="muted" style="margin:6px 0 18px">Você entrou com a conta de administrador.</p>
+      <a class="btn primary" href="admin.html" style="width:100%;padding:15px">Abrir Painel ADM</a>
+      <a class="btn" href="./" style="width:100%;margin-top:10px">Ver o site</a>
     </div>
   </section>
 
@@ -101,12 +112,30 @@
   </section>
 </main>
 
-<script src="config.js?v=34"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=35"></script>
 <script>
 const C = window.BFS_CONFIG;
 const TK = "bfs-sessao";
 let SETTINGS = {};
 const $ = (id) => document.getElementById(id);
+// Login de administrador (mesma conta do Painel ADM). O painel confere de novo no servidor se é administrador.
+let sb = null, IS_ADMIN = false;
+try { sb = supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, { auth: { persistSession: true } }); } catch { }
+async function adminCheck() {
+  if (!sb) return false;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return false;
+    const { data, error } = await sb.rpc("is_admin");
+    return !error && data === true;
+  } catch { return false; }
+}
+function setAdmin(on, email) {
+  IS_ADMIN = !!on;
+  $("navAdmin").style.display = on ? "" : "none";
+  if (on && email) $("adminHello").textContent = "Olá, " + email.split("@")[0] + "!";
+}
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function brl(c) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); }
 function token() { try { return localStorage.getItem(TK); } catch { return null; } }
@@ -134,21 +163,39 @@ async function latestZip() {
   return { url: a.browser_download_url, version: j.tag_name, mb: Math.round(a.size / 1048576) };
 }
 
-function show(view) { $("vLogin").classList.toggle("hidden", view !== "login"); $("vPanel").classList.toggle("hidden", view !== "panel"); $("btnLogout").classList.toggle("hidden", view !== "panel"); }
+function show(view) {
+  if (view === "login" && IS_ADMIN) view = "admin";
+  $("vLogin").classList.toggle("hidden", view !== "login");
+  $("vPanel").classList.toggle("hidden", view !== "panel");
+  $("vAdmin").classList.toggle("hidden", view !== "admin");
+  $("btnLogout").classList.toggle("hidden", view === "login");
+}
 
 $("fLogin").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("lErr").textContent = ""; $("lBtn").disabled = true; $("lBtn").textContent = "Entrando…";
+  const email = $("lEmail").value.trim(), pass = $("lPass").value;
   try {
-    const r = await rpc("customer_login", { p_email: $("lEmail").value, p_password: $("lPass").value });
-    if (r.error) { $("lErr").textContent = r.error; return; }
-    setToken(r.token); $("lPass").value = "";
-    await loadPanel();
+    const [cust, adm] = await Promise.all([
+      rpc("customer_login", { p_email: email, p_password: pass }).catch(err => ({ error: err.message })),
+      sb ? sb.auth.signInWithPassword({ email, password: pass }).catch(() => ({ error: true })) : Promise.resolve({ error: true }),
+    ]);
+    let admin = false;
+    if (!adm.error) { admin = await adminCheck(); if (!admin) { try { await sb.auth.signOut(); } catch { } } }
+    setAdmin(admin, email);
+    $("lPass").value = "";
+    if (!cust.error) { setToken(cust.token); await loadPanel(); return; }
+    if (admin) { show("admin"); return; }
+    $("lErr").textContent = cust.error;
   } catch (err) { $("lErr").textContent = err.message; }
   finally { $("lBtn").disabled = false; $("lBtn").textContent = "Entrar"; }
 });
 
-$("btnLogout").onclick = async () => { try { await rpc("customer_logout", { p_token: token() }); } catch { } setToken(null); show("login"); };
+$("btnLogout").onclick = async () => {
+  try { if (token()) await rpc("customer_logout", { p_token: token() }); } catch { }
+  try { if (sb) await sb.auth.signOut(); } catch { }
+  setToken(null); setAdmin(false); show("login");
+};
 
 $("fPass").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -227,6 +274,9 @@ async function loadPanel() {
     [SETTINGS = {}] = await r.json();
   } catch { }
   $("lForgot").href = whatsLink("Olá! Esqueci a senha da minha conta BFS TOOLS. Meu e-mail é: ");
+  const aviso = new URLSearchParams(location.search).get("aviso");
+  if (aviso) $("lErr").textContent = aviso;
+  if (await adminCheck()) { const { data: { session } } = await sb.auth.getSession(); setAdmin(true, session.user.email); }
   await loadPanel();
 })();
 </script>
